@@ -1,0 +1,19 @@
+{
+  "name": "animeverse-web",
+  "version": "4.0.0",
+  "description": "AnimeVerse Official Streaming Platform & Smart Server API (animeverse.com.ar)",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/server.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "compression": "^1.7.5",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}

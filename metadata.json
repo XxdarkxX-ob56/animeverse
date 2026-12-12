@@ -1,0 +1,6 @@
+{
+  "name": "AnimeVerse",
+  "description": "Plataforma de streaming y descubrimiento de anime con perfiles, catálogo real, reproductor multimedia, favoritos y gestión de contenido.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: animeverse-web
+    runtime: node
+    plan: free
+    rootDir: web
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CANONICAL_DOMAIN
+        value: animeverse.com.ar
+      - key: ENFORCE_CANONICAL_HOST
+        value: "false"
