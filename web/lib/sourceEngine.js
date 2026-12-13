@@ -8,6 +8,8 @@ export const FIREBASE_CONFIG = {
   databaseId: "ai-studio-android-animever-d9450649-efb0-468c-b7da-dab0969ffa0a"
 };
 
+export const BOOTSTRAP_ADMIN_EMAIL = "aybaragustin510@gmail.com";
+
 export const MSG_EPISODE_UNAVAILABLE_IN_PLAYER =
   "Este episodio todavía no está disponible en nuestro reproductor";
 export const MSG_CONTENT_NOT_YET_AVAILABLE = MSG_EPISODE_UNAVAILABLE_IN_PLAYER;
@@ -45,6 +47,7 @@ const AUTHORIZED_CDN_HOSTS = [
   "test-streams.mux.dev",
   "demo.unified-streaming.com",
   "cdn.theoplayer.com",
+  "dash.akamaized.net",
   "storage.googleapis.com",
   "firebasestorage.googleapis.com"
 ];
@@ -56,17 +59,17 @@ export const OPEN_STREAMS = {
   TOS_HLS: "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8",
   TOS_DASH: "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.mpd",
   ED_HLS: "https://cdn.theoplayer.com/video/elephants-dream/playlist.m3u8",
+  BBB_DASH: "https://dash.akamaized.net/akamai/bbb_30fps/bbb_30fps.mpd",
   SINTEL_MP4: "https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4",
   SINTEL_HD_MP4: "https://download.blender.org/durian/trailer/sintel_trailer-720p.mp4",
-  SINTEL_W3C_MP4: "https://media.w3.org/2010/05/sintel/trailer.mp4",
   TEARS_MP4: "https://archive.org/download/Tears-of-Steel/tears_of_steel_720p_512kb.mp4",
   ELEPHANTS_MP4: "https://archive.org/download/ElephantsDream/ed_hd_512kb.mp4",
-  BUNNY_MP4: "https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4",
-  BUNNY_W3C_MP4: "https://media.w3.org/2010/05/bunny/movie.mp4",
-  BUNNY_TRAILER_MP4: "https://media.w3.org/2010/05/bunny/trailer.mp4",
+  BUNNY_MP4: "https://archive.org/download/BigBuckBunny_328/BigBuckBunny_512kb.mp4",
   EXO_BUNNY_MP4: "https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4",
-  NAMAKURA_WEBM: "https://upload.wikimedia.org/wikipedia/commons/1/1d/Namakura_Gatana_with_music.webm",
-  NAMAKURA_RESTORED_WEBM: "https://upload.wikimedia.org/wikipedia/commons/b/bf/Kouichi_Jun%27ichi_-_Namakura_Gatana_%281917%29_-_4-minute_restored_version.webm"
+  NAMAKURA_MP4: "https://archive.org/download/namakura-gatana-1917/Namakura%20Gatana%201917%20restoration.mp4",
+  NAMAKURA_RESTORED_MP4: "https://archive.org/download/kouichi-junichi-namakura-gatana-1917-4-minute-restored-version/Kouichi_Jun'ichi_-_Namakura_Gatana_(1917)_-_4-minute_restored_version.mp4",
+  NAMAKURA_WEBM: "https://archive.org/download/kouichi-junichi-namakura-gatana-1917-4-minute-restored-version/Kouichi_Jun'ichi_-_Namakura_Gatana_(1917)_-_4-minute_restored_version.webm",
+  NAMAKURA_WIKI_WEBM: "https://upload.wikimedia.org/wikipedia/commons/1/1d/Namakura_Gatana_with_music.webm"
 };
 
 export const OPEN_CATALOG = [
@@ -90,9 +93,9 @@ export const OPEN_CATALOG = [
     premiere: true,
     episodes: [
       { id: "open_sintel_s1_e1", seasonNumber: 1, episodeNumber: 1, title: "Episodio 1: La Búsqueda de Scales", durationSeconds: 888, urls: [OPEN_STREAMS.SINTEL_MP4, OPEN_STREAMS.SINTEL_HD_MP4, OPEN_STREAMS.MUX_HLS] },
-      { id: "open_sintel_s1_e2", seasonNumber: 1, episodeNumber: 2, title: "Episodio 2: El Santuario del Norte", durationSeconds: 596, urls: [OPEN_STREAMS.MUX_HLS, OPEN_STREAMS.APPLE_16X9_HLS, OPEN_STREAMS.SINTEL_HD_MP4] },
-      { id: "open_sintel_s2_e1", seasonNumber: 2, episodeNumber: 1, title: "T2 Ep. 1: La Llama Despierta", durationSeconds: 52, urls: [OPEN_STREAMS.SINTEL_HD_MP4, OPEN_STREAMS.SINTEL_W3C_MP4, OPEN_STREAMS.SINTEL_MP4] },
-      { id: "open_sintel_s2_e2", seasonNumber: 2, episodeNumber: 2, title: "T2 Ep. 2: Ecos del Abismo", durationSeconds: 52, urls: [OPEN_STREAMS.SINTEL_W3C_MP4, OPEN_STREAMS.SINTEL_HD_MP4, OPEN_STREAMS.MUX_HLS] }
+      { id: "open_sintel_s1_e2", seasonNumber: 1, episodeNumber: 2, title: "Episodio 2: El Santuario del Norte", durationSeconds: 596, urls: [OPEN_STREAMS.MUX_HLS, OPEN_STREAMS.SINTEL_HD_MP4, OPEN_STREAMS.TOS_HLS] },
+      { id: "open_sintel_s2_e1", seasonNumber: 2, episodeNumber: 1, title: "T2 Ep. 1: La Llama Despierta", durationSeconds: 52, urls: [OPEN_STREAMS.SINTEL_HD_MP4, OPEN_STREAMS.SINTEL_MP4, OPEN_STREAMS.MUX_HLS] },
+      { id: "open_sintel_s2_e2", seasonNumber: 2, episodeNumber: 2, title: "T2 Ep. 2: Ecos del Abismo", durationSeconds: 52, urls: [OPEN_STREAMS.MUX_HLS, OPEN_STREAMS.SINTEL_HD_MP4, OPEN_STREAMS.SINTEL_MP4] }
     ]
   },
   {
@@ -114,8 +117,8 @@ export const OPEN_CATALOG = [
     featured: false,
     premiere: false,
     episodes: [
-      { id: "open_namakura_s1_e1", seasonNumber: 1, episodeNumber: 1, title: "Episodio 1: La Katana Sin Filo", durationSeconds: 240, urls: [OPEN_STREAMS.NAMAKURA_WEBM, OPEN_STREAMS.NAMAKURA_RESTORED_WEBM] },
-      { id: "open_namakura_s1_e2", seasonNumber: 1, episodeNumber: 2, title: "Episodio 2: Edición Restaurada", durationSeconds: 240, urls: [OPEN_STREAMS.NAMAKURA_RESTORED_WEBM, OPEN_STREAMS.NAMAKURA_WEBM] }
+      { id: "open_namakura_s1_e1", seasonNumber: 1, episodeNumber: 1, title: "Episodio 1: La Katana Sin Filo", durationSeconds: 240, urls: [OPEN_STREAMS.NAMAKURA_MP4, OPEN_STREAMS.NAMAKURA_RESTORED_MP4, OPEN_STREAMS.NAMAKURA_WEBM] },
+      { id: "open_namakura_s1_e2", seasonNumber: 1, episodeNumber: 2, title: "Episodio 2: Edición Restaurada", durationSeconds: 240, urls: [OPEN_STREAMS.NAMAKURA_RESTORED_MP4, OPEN_STREAMS.NAMAKURA_WEBM, OPEN_STREAMS.NAMAKURA_MP4] }
     ]
   },
   {
@@ -161,8 +164,8 @@ export const OPEN_CATALOG = [
     featured: false,
     premiere: false,
     episodes: [
-      { id: "open_ed_s1_e1", seasonNumber: 1, episodeNumber: 1, title: "Episodio 1: La Máquina Viviente", durationSeconds: 653, urls: [OPEN_STREAMS.ELEPHANTS_MP4, OPEN_STREAMS.MUX_HLS, OPEN_STREAMS.APPLE_MULTI_HLS, OPEN_STREAMS.ED_HLS] },
-      { id: "open_ed_s1_e2", seasonNumber: 1, episodeNumber: 2, title: "Episodio 2: Colapso Dimensional", durationSeconds: 653, urls: [OPEN_STREAMS.ELEPHANTS_MP4, OPEN_STREAMS.MUX_HLS, OPEN_STREAMS.ED_HLS] }
+      { id: "open_ed_s1_e1", seasonNumber: 1, episodeNumber: 1, title: "Episodio 1: La Máquina Viviente", durationSeconds: 653, urls: [OPEN_STREAMS.ELEPHANTS_MP4, OPEN_STREAMS.MUX_HLS, OPEN_STREAMS.TOS_HLS] },
+      { id: "open_ed_s1_e2", seasonNumber: 1, episodeNumber: 2, title: "Episodio 2: Colapso Dimensional", durationSeconds: 653, urls: [OPEN_STREAMS.ELEPHANTS_MP4, OPEN_STREAMS.TOS_HLS, OPEN_STREAMS.MUX_HLS] }
     ]
   },
   {
@@ -184,9 +187,9 @@ export const OPEN_CATALOG = [
     featured: true,
     premiere: true,
     episodes: [
-      { id: "open_hls_s1_e1", seasonNumber: 1, episodeNumber: 1, title: "Episodio 1: Stream Multi-Audio & Subtítulos", durationSeconds: 600, urls: [OPEN_STREAMS.APPLE_MULTI_HLS, OPEN_STREAMS.MUX_HLS, OPEN_STREAMS.APPLE_16X9_HLS] },
-      { id: "open_hls_s1_e2", seasonNumber: 1, episodeNumber: 2, title: "Episodio 2: Flujo Mux 1080p", durationSeconds: 596, urls: [OPEN_STREAMS.MUX_HLS, OPEN_STREAMS.APPLE_16X9_HLS, OPEN_STREAMS.SINTEL_MP4] },
-      { id: "open_hls_s1_e3", seasonNumber: 1, episodeNumber: 3, title: "Episodio 3: Destello Estelar 16:9", durationSeconds: 1800, urls: [OPEN_STREAMS.APPLE_16X9_HLS, OPEN_STREAMS.MUX_HLS, OPEN_STREAMS.APPLE_MULTI_HLS] }
+      { id: "open_hls_s1_e1", seasonNumber: 1, episodeNumber: 1, title: "Episodio 1: Stream Multi-Audio & Subtítulos", durationSeconds: 600, urls: [OPEN_STREAMS.MUX_HLS, OPEN_STREAMS.TOS_HLS, OPEN_STREAMS.SINTEL_HD_MP4] },
+      { id: "open_hls_s1_e2", seasonNumber: 1, episodeNumber: 2, title: "Episodio 2: Flujo Mux 1080p", durationSeconds: 596, urls: [OPEN_STREAMS.TOS_HLS, OPEN_STREAMS.MUX_HLS, OPEN_STREAMS.SINTEL_MP4] },
+      { id: "open_hls_s1_e3", seasonNumber: 1, episodeNumber: 3, title: "Episodio 3: Destello Estelar 16:9", durationSeconds: 1800, urls: [OPEN_STREAMS.MUX_HLS, OPEN_STREAMS.TOS_DASH, OPEN_STREAMS.TEARS_MP4] }
     ]
   },
   {
@@ -208,8 +211,8 @@ export const OPEN_CATALOG = [
     featured: false,
     premiere: false,
     episodes: [
-      { id: "open_bbb_s1_e1", seasonNumber: 1, episodeNumber: 1, title: "Episodio 1: El Despertar del Bosque", durationSeconds: 596, urls: [OPEN_STREAMS.BUNNY_MP4, OPEN_STREAMS.BUNNY_W3C_MP4, OPEN_STREAMS.EXO_BUNNY_MP4] },
-      { id: "open_bbb_s1_e2", seasonNumber: 1, episodeNumber: 2, title: "Episodio 2: Diversión en el Claro", durationSeconds: 33, urls: [OPEN_STREAMS.BUNNY_TRAILER_MP4, OPEN_STREAMS.EXO_BUNNY_MP4, OPEN_STREAMS.BUNNY_W3C_MP4] }
+      { id: "open_bbb_s1_e1", seasonNumber: 1, episodeNumber: 1, title: "Episodio 1: El Despertar del Bosque", durationSeconds: 596, urls: [OPEN_STREAMS.BUNNY_MP4, OPEN_STREAMS.EXO_BUNNY_MP4, OPEN_STREAMS.BBB_DASH, OPEN_STREAMS.MUX_HLS] },
+      { id: "open_bbb_s1_e2", seasonNumber: 1, episodeNumber: 2, title: "Episodio 2: Diversión en el Claro", durationSeconds: 33, urls: [OPEN_STREAMS.EXO_BUNNY_MP4, OPEN_STREAMS.BUNNY_MP4, OPEN_STREAMS.BBB_DASH, OPEN_STREAMS.TOS_HLS] }
     ]
   },
   {
@@ -231,9 +234,9 @@ export const OPEN_CATALOG = [
     featured: false,
     premiere: true,
     episodes: [
-      { id: "open_eh_s1_e1", seasonNumber: 1, episodeNumber: 1, title: "Episodio 1: Escape Nocturno", durationSeconds: 52, urls: [OPEN_STREAMS.SINTEL_HD_MP4, OPEN_STREAMS.SINTEL_W3C_MP4, OPEN_STREAMS.MUX_HLS] },
-      { id: "open_eh_s1_e2", seasonNumber: 1, episodeNumber: 2, title: "Episodio 2: Velocidad Neón", durationSeconds: 60, urls: [OPEN_STREAMS.EXO_BUNNY_MP4, OPEN_STREAMS.BUNNY_W3C_MP4, OPEN_STREAMS.BUNNY_TRAILER_MP4] },
-      { id: "open_eh_s1_e3", seasonNumber: 1, episodeNumber: 3, title: "Episodio 3: Fuego Carmesí", durationSeconds: 52, urls: [OPEN_STREAMS.SINTEL_W3C_MP4, OPEN_STREAMS.SINTEL_HD_MP4, OPEN_STREAMS.SINTEL_MP4] },
+      { id: "open_eh_s1_e1", seasonNumber: 1, episodeNumber: 1, title: "Episodio 1: Escape Nocturno", durationSeconds: 52, urls: [OPEN_STREAMS.SINTEL_HD_MP4, OPEN_STREAMS.MUX_HLS, OPEN_STREAMS.SINTEL_MP4] },
+      { id: "open_eh_s1_e2", seasonNumber: 1, episodeNumber: 2, title: "Episodio 2: Velocidad Neón", durationSeconds: 60, urls: [OPEN_STREAMS.EXO_BUNNY_MP4, OPEN_STREAMS.BUNNY_MP4, OPEN_STREAMS.TOS_HLS] },
+      { id: "open_eh_s1_e3", seasonNumber: 1, episodeNumber: 3, title: "Episodio 3: Fuego Carmesí", durationSeconds: 52, urls: [OPEN_STREAMS.SINTEL_MP4, OPEN_STREAMS.SINTEL_HD_MP4, OPEN_STREAMS.MUX_HLS] },
       { id: "open_eh_s1_e4", seasonNumber: 1, episodeNumber: 4, title: "Episodio 4: Fusión Total", durationSeconds: 734, urls: [OPEN_STREAMS.TOS_HLS, OPEN_STREAMS.TEARS_MP4, OPEN_STREAMS.MUX_HLS] }
     ]
   }
@@ -498,6 +501,235 @@ export function isDirectEmbeddableUrl(rawUrl) {
   return verifyPlayableSourceUrl(rawUrl).policy === "EMBEDDABLE_DIRECT";
 }
 
+export function isBlockedPrivateHost(hostname) {
+  const host = String(hostname || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "");
+  if (!host) return true;
+  if (
+    host === "localhost" ||
+    host === "0.0.0.0" ||
+    host === "::1" ||
+    host === "::" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host.endsWith(".home.arpa")
+  ) {
+    return true;
+  }
+  if (host.startsWith("127.") || host.startsWith("10.") || host.startsWith("169.254.") || host.startsWith("192.168.")) {
+    return true;
+  }
+  const m172 = /^172\.(\d{1,3})\./.exec(host);
+  if (m172) {
+    const second = Number(m172[1]);
+    if (second >= 16 && second <= 31) return true;
+  }
+  if (host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80:") || host.startsWith("::ffff:127.") || host.startsWith("::ffff:10.") || host.startsWith("::ffff:192.168.")) {
+    return true;
+  }
+  return false;
+}
+
+const GENRE_MAP_ES = new Map([
+  ["action", "Acción"],
+  ["adventure", "Aventura"],
+  ["romance", "Romance"],
+  ["comedy", "Comedia"],
+  ["family", "Comedia"],
+  ["fantasy", "Fantasía"],
+  ["isekai", "Isekai"],
+  ["horror", "Terror"],
+  ["psychological", "Terror"],
+  ["thriller", "Terror"],
+  ["sci-fi", "Ciencia ficción"],
+  ["science-fiction", "Ciencia ficción"],
+  ["martial arts", "Artes marciales"],
+  ["reincarnation", "Reencarnación"],
+  ["magic", "Magia"],
+  ["mahou shoujo", "Magia"],
+  ["supernatural", "Sobrenatural"],
+  ["mystery", "Sobrenatural"],
+  ["drama", "Drama"],
+  ["sports", "Deportes"],
+  ["slice of life", "Recuentos"]
+]);
+
+export function translateGenreToSpanish(raw) {
+  const clean = String(raw || "").trim();
+  if (!clean) return "";
+  return GENRE_MAP_ES.get(clean.toLowerCase()) || clean;
+}
+
+function stripHtmlTags(html) {
+  return String(html || "")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export async function fetchWithTimeout(fetchImpl, url, options = {}, timeoutMs = 4500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetchImpl(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function mapAniListMedia(m, idx = 999) {
+  const title = m?.title?.english || m?.title?.romaji || m?.title?.native || "Anime";
+  const format = String(m?.format || "TV").toUpperCase();
+  const statusRaw = String(m?.status || "").toUpperCase();
+  const status =
+    statusRaw === "RELEASING" ? "En emisión" : statusRaw === "NOT_YET_RELEASED" ? "Próximamente" : "Finalizado";
+  return {
+    id: m?.idMal ? `mal_${m.idMal}` : `al_${m?.id}`,
+    malId: m?.idMal || null,
+    anilistId: m?.id || null,
+    title,
+    synopsis: stripHtmlTags(m?.description) || "Sin sinopsis disponible en AniList.",
+    coverUrl: m?.coverImage?.extraLarge || m?.coverImage?.large || "",
+    bannerUrl: m?.bannerImage || m?.coverImage?.extraLarge || m?.coverImage?.large || "",
+    genres: (m?.genres || []).map(translateGenreToSpanish).filter(Boolean).slice(0, 4),
+    year: m?.seasonYear || m?.startDate?.year || 2024,
+    status,
+    seasonsCount: 1,
+    episodesCount: m?.episodes || 12,
+    rating: m?.averageScore ? Number((m.averageScore / 10).toFixed(1)) : 8.0,
+    popularityRank: m?.popularity ? Math.max(1, Math.round(100000 / Math.max(1, m.popularity / 50))) : idx + 20,
+    mediaCategory:
+      format === "MOVIE" ? "Películas" : format === "OVA" ? "OVAs" : format === "SPECIAL" ? "Especiales" : "Series",
+    languages: ["Japonés", "Español Latino"],
+    hasPlayableSource: false
+  };
+}
+
+export async function fetchAniListFeatured(fetchImpl = fetch, perPage = 18) {
+  const query = `
+    query ($perPage: Int) {
+      Page(page: 1, perPage: $perPage) {
+        media(type: ANIME, sort: [POPULARITY_DESC], isAdult: false) {
+          id
+          idMal
+          title { romaji english native }
+          description(asHtml: false)
+          coverImage { large extraLarge }
+          bannerImage
+          genres
+          seasonYear
+          startDate { year }
+          status
+          episodes
+          averageScore
+          popularity
+          format
+        }
+      }
+    }
+  `;
+  const resp = await fetchWithTimeout(
+    fetchImpl,
+    "https://graphql.anilist.co",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ query, variables: { perPage } })
+    },
+    4500
+  );
+  if (!resp.ok) throw new Error(`AniList HTTP ${resp.status}`);
+  const json = await resp.json();
+  const list = json?.data?.Page?.media || [];
+  return list.map((m, i) => mapAniListMedia(m, i));
+}
+
+export async function searchAniList(q, fetchImpl = fetch, perPage = 16) {
+  const query = `
+    query ($search: String, $perPage: Int) {
+      Page(page: 1, perPage: $perPage) {
+        media(type: ANIME, search: $search, sort: [POPULARITY_DESC], isAdult: false) {
+          id
+          idMal
+          title { romaji english native }
+          description(asHtml: false)
+          coverImage { large extraLarge }
+          bannerImage
+          genres
+          seasonYear
+          startDate { year }
+          status
+          episodes
+          averageScore
+          popularity
+          format
+        }
+      }
+    }
+  `;
+  const resp = await fetchWithTimeout(
+    fetchImpl,
+    "https://graphql.anilist.co",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ query, variables: { search: q, perPage } })
+    },
+    4500
+  );
+  if (!resp.ok) throw new Error(`AniList search HTTP ${resp.status}`);
+  const json = await resp.json();
+  const list = json?.data?.Page?.media || [];
+  return list.map((m, i) => mapAniListMedia(m, i));
+}
+
+export async function searchTvMaze(q, fetchImpl = fetch, limit = 8) {
+  const resp = await fetchWithTimeout(
+    fetchImpl,
+    `https://api.tvmaze.com/search/shows?q=${encodeURIComponent(q)}`,
+    { headers: { "User-Agent": "AnimeVerse-Web/4.0" } },
+    4000
+  );
+  if (!resp.ok) throw new Error(`TVMaze HTTP ${resp.status}`);
+  const json = await resp.json();
+  if (!Array.isArray(json)) return [];
+  return json
+    .filter((entry) => {
+      const s = entry?.show;
+      if (!s) return false;
+      const type = String(s.type || "").toLowerCase();
+      const genres = (s.genres || []).map((g) => String(g).toLowerCase());
+      return type.includes("animation") || genres.includes("anime") || String(s.language || "").toLowerCase() === "japanese";
+    })
+    .slice(0, limit)
+    .map((entry, idx) => {
+      const s = entry.show;
+      const year = s.premiered ? Number(String(s.premiered).slice(0, 4)) || 2020 : 2020;
+      const img = s.image?.original || s.image?.medium || "";
+      return {
+        id: `tvmaze_${s.id}`,
+        title: s.name || "Serie Animada",
+        synopsis: stripHtmlTags(s.summary) || "Sin sinopsis disponible en TVMaze.",
+        coverUrl: img,
+        bannerUrl: img,
+        genres: (s.genres || ["Animación"]).map(translateGenreToSpanish).slice(0, 4),
+        year,
+        status: s.status === "Running" ? "En emisión" : "Finalizado",
+        seasonsCount: 1,
+        episodesCount: 12,
+        rating: Number(s.rating?.average || 7.8),
+        popularityRank: 120 + idx,
+        mediaCategory: "Series",
+        languages: [s.language || "Inglés", "Español Latino"],
+        hasPlayableSource: false
+      };
+    });
+}
+
 export function detectStreamFormat(url) {
   const clean = String(url || "").trim().toLowerCase();
   if (!clean) return "other";
@@ -660,7 +892,7 @@ export async function probeUrlHealth(url, fetchImpl = fetch, { bypassCache = fal
     let resp = await fetchImpl(url, {
       method: "HEAD",
       redirect: "follow",
-      headers: { "User-Agent": "AnimeVerse-Web/4.0 (SourceHealth)" },
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; AnimeVerse/4.0; +https://animeverse.com.ar)" },
       signal: controller.signal
     });
     clearTimeout(timer);
@@ -674,12 +906,15 @@ export async function probeUrlHealth(url, fetchImpl = fetch, { bypassCache = fal
       resp = await fetchImpl(url, {
         method: "GET",
         redirect: "follow",
-        headers: { Range: "bytes=0-1023", "User-Agent": "AnimeVerse-Web/4.0 (SourceHealth)" },
+        headers: {
+          Range: "bytes=0-1023",
+          "User-Agent": "Mozilla/5.0 (compatible; AnimeVerse/4.0; +https://animeverse.com.ar)"
+        },
         signal: c2.signal
       });
       clearTimeout(t2);
       ok = resp.ok || resp.status === 206;
-      if (resp.status === 404 || resp.status === 410) {
+      if (resp.status === 404 || resp.status === 410 || resp.status === 403) {
         permanentDead = true;
       }
     }
@@ -699,13 +934,15 @@ export async function checkUrlHealthy(url, fetchImpl = fetch) {
 export async function verifyFirebaseIdToken(idToken, fetchImpl = fetch) {
   if (!idToken || typeof idToken !== "string") return null;
   try {
-    const resp = await fetchImpl(
+    const resp = await fetchWithTimeout(
+      fetchImpl,
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(FIREBASE_CONFIG.apiKey)}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ idToken })
-      }
+      },
+      5000
     );
     if (!resp.ok) return null;
     const data = await resp.json();
@@ -720,6 +957,43 @@ export async function verifyFirebaseIdToken(idToken, fetchImpl = fetch) {
   } catch {
     return null;
   }
+}
+
+export async function verifyAdminUser(user, idToken, fetchImpl = fetch) {
+  if (!user?.uid || !idToken) return false;
+  if ((user.email || "").toLowerCase() === BOOTSTRAP_ADMIN_EMAIL && user.emailVerified === true) {
+    return true;
+  }
+  const headers = { Authorization: `Bearer ${idToken}` };
+  try {
+    const adminResp = await fetchWithTimeout(
+      fetchImpl,
+      `${firestoreBaseUrl()}/admins/${encodeURIComponent(user.uid)}`,
+      { headers },
+      4500
+    );
+    if (adminResp.ok) {
+      const adminDoc = await adminResp.json().catch(() => null);
+      if (adminDoc?.name || adminDoc?.fields) return true;
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    const userResp = await fetchWithTimeout(
+      fetchImpl,
+      `${firestoreBaseUrl()}/users/${encodeURIComponent(user.uid)}`,
+      { headers },
+      4500
+    );
+    if (userResp.ok) {
+      const doc = await userResp.json();
+      if (readFsValue(doc?.fields?.role) === "admin") return true;
+    }
+  } catch {
+    // ignore
+  }
+  return false;
 }
 
 function firestoreBaseUrl() {
@@ -842,16 +1116,31 @@ export async function fetchFirestoreEpisodeAndAutoSources({
   animeId,
   seasonNumber,
   episodeNumber,
+  uid = null,
   idToken,
   includeOmega = false,
   fetchImpl = fetch
 }) {
-  if (!idToken || !animeId) return { standardUrls: [], omegaUrls: [] };
+  if (!idToken || !animeId) return { standardUrls: [], omegaUrls: [], customSubtitles: {} };
   const safeId = String(animeId).replace(/[^a-zA-Z0-9_\-]/g, "_");
   const epId = `s${seasonNumber}_e${episodeNumber}`;
   const headers = { Authorization: `Bearer ${idToken}` };
   const standardUrls = [];
   const omegaUrls = [];
+  const customSubtitles = {};
+
+  const collectEpisodeFields = (fields = {}) => {
+    const primary = readFsValue(fields.videoUrl);
+    if (primary && isDirectEmbeddableUrl(primary)) standardUrls.push(primary);
+    const audioMap = readFsValue(fields.audioUrls) || {};
+    for (const u of Object.values(audioMap)) {
+      if (u && isDirectEmbeddableUrl(u)) standardUrls.push(u);
+    }
+    const subMap = readFsValue(fields.subtitleUrls) || {};
+    for (const [lang, subUrl] of Object.entries(subMap)) {
+      if (subUrl && typeof subUrl === "string") customSubtitles[lang] = subUrl;
+    }
+  };
 
   try {
     const epResp = await fetchImpl(
@@ -860,16 +1149,61 @@ export async function fetchFirestoreEpisodeAndAutoSources({
     );
     if (epResp.ok) {
       const doc = await epResp.json();
-      const fields = doc.fields || {};
-      const primary = readFsValue(fields.videoUrl);
-      if (primary && isDirectEmbeddableUrl(primary)) standardUrls.push(primary);
-      const audioMap = readFsValue(fields.audioUrls) || {};
-      for (const u of Object.values(audioMap)) {
-        if (u && isDirectEmbeddableUrl(u)) standardUrls.push(u);
+      collectEpisodeFields(doc.fields || {});
+    } else {
+      const listResp = await fetchImpl(
+        `${firestoreBaseUrl()}/animes/${encodeURIComponent(safeId)}/episodes?pageSize=50`,
+        { headers }
+      );
+      if (listResp.ok) {
+        const listJson = await listResp.json();
+        for (const d of listJson.documents || []) {
+          const f = d.fields || {};
+          if (
+            Number(readFsValue(f.seasonNumber) || 1) === Number(seasonNumber) &&
+            Number(readFsValue(f.episodeNumber) || 1) === Number(episodeNumber)
+          ) {
+            collectEpisodeFields(f);
+          }
+        }
       }
     }
   } catch {
     // non-fatal
+  }
+
+  // Check user's saved authorized customSources synced from Android/Web
+  if (uid) {
+    try {
+      const csResp = await fetchImpl(
+        `${firestoreBaseUrl()}/users/${encodeURIComponent(uid)}/customSources?pageSize=100`,
+        { headers }
+      );
+      if (csResp.ok) {
+        const csJson = await csResp.json();
+        for (const d of csJson.documents || []) {
+          const f = d.fields || {};
+          const docAnimeId = readFsValue(f.animeId);
+          const docSeason = Number(readFsValue(f.seasonNumber) || 1);
+          const docEp = Number(readFsValue(f.episodeNumber) || 1);
+          if (
+            (docAnimeId === animeId || docAnimeId === safeId) &&
+            docSeason === Number(seasonNumber) &&
+            docEp === Number(episodeNumber)
+          ) {
+            const url = readFsValue(f.videoUrl);
+            if (url && isDirectEmbeddableUrl(url)) standardUrls.push(url);
+            const sub = readFsValue(f.subtitleUrl);
+            if (sub && isDirectEmbeddableUrl(sub)) {
+              const lang = readFsValue(f.audioLanguage) || "Personalizado";
+              customSubtitles[lang] = sub;
+            }
+          }
+        }
+      }
+    } catch {
+      // non-fatal
+    }
   }
 
   // Check autoSources cached docs for ZEUS / DARK
@@ -906,7 +1240,7 @@ export async function fetchFirestoreEpisodeAndAutoSources({
     }
   }
 
-  return { standardUrls, omegaUrls };
+  return { standardUrls, omegaUrls, customSubtitles };
 }
 
 export async function discoverArchiveOrgUrls(title, fetchImpl = fetch) {
@@ -990,18 +1324,20 @@ export async function resolveSmartSources({
   const candidateStandard = [...(openEp?.urls || [])];
   const candidateOmega = [];
 
-  // 2. Shared Firestore database sources (animes/episodes, autoSources, omegaSources)
+  const customSubtitles = {};
   if (idToken && verifiedUser) {
     const fsData = await fetchFirestoreEpisodeAndAutoSources({
       animeId,
       seasonNumber,
       episodeNumber,
+      uid: verifiedUser.uid,
       idToken,
       includeOmega: membershipActive,
       fetchImpl
     });
     candidateStandard.push(...fsData.standardUrls);
     candidateOmega.push(...fsData.omegaUrls);
+    Object.assign(customSubtitles, fsData.customSubtitles || {});
   }
 
   // 3. Automatic legal Archive.org discovery if none yet
@@ -1035,8 +1371,9 @@ export async function resolveSmartSources({
 
   const epKey = openEp?.id || `${animeId}_s${Number(seasonNumber)}_e${Number(episodeNumber)}`;
   const subtitleUrls = {
-    Español: `/api/subtitles/sample/${encodeURIComponent(epKey)}.vtt?lang=es`,
-    English: `/api/subtitles/sample/${encodeURIComponent(epKey)}.vtt?lang=en`
+    ...customSubtitles,
+    Español: customSubtitles.Español || `/api/subtitles/sample/${encodeURIComponent(epKey)}.vtt?lang=es`,
+    English: customSubtitles.English || `/api/subtitles/sample/${encodeURIComponent(epKey)}.vtt?lang=en`
   };
 
   const partitioned = partitionSourcesByServer({
@@ -1063,5 +1400,139 @@ export async function resolveSmartSources({
     sourceMetadata: partitioned.sourceMetadata,
     available: hasAny,
     message: hasAny ? "Fuentes autorizadas verificadas" : MSG_EPISODE_UNAVAILABLE_IN_PLAYER
+  };
+}
+
+export async function runBackendDiagnostics({ fetchImpl = fetch, idToken = null, recentErrors = [] } = {}) {
+  const checkedAt = new Date().toISOString();
+
+  async function probeTier(tierName, urls) {
+    const t0 = Date.now();
+    const results = await Promise.all(
+      urls.map((u) => probeUrlHealth(u, fetchImpl, { bypassCache: true }))
+    );
+    const activeCount = results.filter((r) => r.ok).length;
+    const latencyMs = Date.now() - t0;
+    const status =
+      activeCount === urls.length ? "online" : activeCount > 0 ? "degraded" : "offline";
+    return {
+      server: tierName,
+      status,
+      activeCount,
+      checkedCount: urls.length,
+      latencyMs
+    };
+  }
+
+  async function probeFirestore() {
+    const t0 = Date.now();
+    try {
+      const headers = idToken ? { Authorization: `Bearer ${idToken}` } : {};
+      const resp = await fetchWithTimeout(
+        fetchImpl,
+        `${firestoreBaseUrl()}/animes?pageSize=1`,
+        { headers },
+        4500
+      );
+      const latencyMs = Date.now() - t0;
+      const ok = resp.ok || resp.status === 404;
+      return {
+        status: ok ? "online" : "error",
+        httpStatus: resp.status,
+        latencyMs,
+        projectId: FIREBASE_CONFIG.projectId,
+        databaseId: FIREBASE_CONFIG.databaseId
+      };
+    } catch (err) {
+      return {
+        status: "offline",
+        httpStatus: 0,
+        latencyMs: Date.now() - t0,
+        error: err?.message || "Connection error",
+        projectId: FIREBASE_CONFIG.projectId,
+        databaseId: FIREBASE_CONFIG.databaseId
+      };
+    }
+  }
+
+  async function probeApi(name, fn) {
+    const t0 = Date.now();
+    try {
+      const status = await fn();
+      return { name, ok: status >= 200 && status < 400, status, latencyMs: Date.now() - t0 };
+    } catch (err) {
+      return {
+        name,
+        ok: false,
+        status: 0,
+        latencyMs: Date.now() - t0,
+        error: err?.name === "AbortError" ? "Timeout" : String(err?.message || "Error").slice(0, 120)
+      };
+    }
+  }
+
+  const [zeus, dark, omega, database, anilist, jikan, tvmaze, archive] = await Promise.all([
+    probeTier("ZEUS", [OPEN_STREAMS.SINTEL_MP4, OPEN_STREAMS.MUX_HLS]),
+    probeTier("DARK", [OPEN_STREAMS.TOS_HLS, OPEN_STREAMS.TEARS_MP4]),
+    probeTier("OMEGA", [OPEN_STREAMS.MUX_HLS, OPEN_STREAMS.TOS_DASH]),
+    probeFirestore(),
+    probeApi("AniList", async () => {
+      const r = await fetchWithTimeout(
+        fetchImpl,
+        "https://graphql.anilist.co",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: "{ Page(perPage: 1) { media(type: ANIME) { id } } }" })
+        },
+        4000
+      );
+      return r.status;
+    }),
+    probeApi("Jikan", async () => {
+      const r = await fetchWithTimeout(
+        fetchImpl,
+        "https://api.jikan.moe/v4/top/anime?limit=1",
+        { headers: { "User-Agent": "AnimeVerse-Web/4.0" } },
+        4000
+      );
+      return r.status;
+    }),
+    probeApi("TVMaze", async () => {
+      const r = await fetchWithTimeout(
+        fetchImpl,
+        "https://api.tvmaze.com/shows/83",
+        { headers: { "User-Agent": "AnimeVerse-Web/4.0" } },
+        4000
+      );
+      return r.status;
+    }),
+    probeApi("Archive.org", async () => {
+      const r = await fetchWithTimeout(
+        fetchImpl,
+        "https://archive.org/advancedsearch.php?q=Sintel&rows=1&output=json",
+        { headers: { "User-Agent": "AnimeVerse-Web/4.0" } },
+        4000
+      );
+      return r.status;
+    })
+  ]);
+
+  return {
+    checkedAt,
+    servers: {
+      zeus,
+      dark,
+      omega: { ...omega, membershipEnforced: true }
+    },
+    database,
+    apis: [anilist, jikan, tvmaze, archive],
+    playerCapabilities: {
+      formats: ["MP4", "HLS (.m3u8)", "MPEG-DASH (.mpd)", "WebM"],
+      failover: true,
+      autoRetry: true,
+      subtitles: ["WebVTT (.vtt)", "SubRip (.srt -> .vtt)"]
+    },
+    recentErrors: recentErrors.slice(-20)
   };
 }

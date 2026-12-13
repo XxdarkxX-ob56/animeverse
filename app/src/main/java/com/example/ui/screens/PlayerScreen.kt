@@ -302,7 +302,11 @@ fun PlayerScreen(
         (sessionState.smartSources?.hasAnyPlayableSource == true) ||
         sessionState.candidateUrls.isNotEmpty()
     val isExoPlayable = hasPlayableUrls && sessionState.animeId == animeId
-    val isTrailerWebViewMode = !hasPlayableUrls && !sessionState.isResolvingSources && !anime?.trailerYoutubeId.isNullOrBlank()
+    val isInitializingEpisode = currentEpisode != null && (
+        sessionState.isResolvingSources ||
+            sessionState.animeId != animeId
+        )
+    val isTrailerWebViewMode = !hasPlayableUrls && !isInitializingEpisode && !anime?.trailerYoutubeId.isNullOrBlank()
     val onAutoDiscoverRefresh: () -> Unit = {
         currentEpisode?.let { ep ->
             coroutineScope.launch {
@@ -335,6 +339,7 @@ fun PlayerScreen(
                     PlayerViewportBox(
                         isFullscreen = false,
                         isExoPlayable = isExoPlayable,
+                        isInitializingEpisode = isInitializingEpisode,
                         isTrailerWebViewMode = isTrailerWebViewMode,
                         controlsVisible = controlsVisible,
                         onToggleControls = {
@@ -472,6 +477,7 @@ fun PlayerScreen(
                 PlayerViewportBox(
                     isFullscreen = isFullscreen,
                     isExoPlayable = isExoPlayable,
+                    isInitializingEpisode = isInitializingEpisode,
                     isTrailerWebViewMode = isTrailerWebViewMode,
                     controlsVisible = controlsVisible,
                     onToggleControls = {
@@ -876,6 +882,7 @@ fun PlayerScreen(
 private fun PlayerViewportBox(
     isFullscreen: Boolean,
     isExoPlayable: Boolean,
+    isInitializingEpisode: Boolean,
     isTrailerWebViewMode: Boolean,
     controlsVisible: Boolean,
     onToggleControls: () -> Unit,
@@ -1014,7 +1021,7 @@ private fun PlayerViewportBox(
                     )
                 }
             }
-        } else if (sessionState.isResolvingSources && !isExoPlayable) {
+        } else if (isInitializingEpisode && !isExoPlayable) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()

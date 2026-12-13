@@ -14,6 +14,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   initializeFirestore,
   onSnapshot,
   orderBy,
@@ -155,6 +156,113 @@ const CLIENT_FALLBACK_CATALOG = [
     hasPlayableSource: false
   },
   {
+    id: "open_elephants_dream",
+    title: "Elephants Dream: Máquina Onírica",
+    synopsis: "Obra surrealista de ciencia ficción y terror psicológico bajo licencia abierta CC-BY.",
+    coverUrl: "https://archive.org/services/img/ElephantsDream",
+    bannerUrl: "https://archive.org/services/img/ElephantsDream",
+    genres: ["Ciencia ficción", "Terror", "Sobrenatural", "Isekai"],
+    year: 2023,
+    status: "Finalizado",
+    seasonsCount: 1,
+    episodesCount: 2,
+    rating: 8.4,
+    popularityRank: 4,
+    mediaCategory: "Películas",
+    languages: ["Español Latino", "Inglés", "Japonés"],
+    hasPlayableSource: true
+  },
+  {
+    id: "open_big_buck_bunny",
+    title: "El Guardián del Bosque",
+    synopsis: "Aventura y comedia animada bajo licencia Creative Commons.",
+    coverUrl: "https://peach.blender.org/wp-content/uploads/title_anouncement.jpg",
+    bannerUrl: "https://peach.blender.org/wp-content/uploads/title_anouncement.jpg",
+    genres: ["Comedia", "Aventura", "Fantasía"],
+    year: 2022,
+    status: "Finalizado",
+    seasonsCount: 1,
+    episodesCount: 2,
+    rating: 8.3,
+    popularityRank: 6,
+    mediaCategory: "Películas",
+    languages: ["Español Latino", "Inglés"],
+    hasPlayableSource: true
+  },
+  {
+    id: "mal_223",
+    title: "Dragon Ball",
+    synopsis: "El joven Goku acompaña a Bulma en la búsqueda de las siete Esferas del Dragón mientras entrena artes marciales.",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx223-scE5uJfXqqj8.png",
+    bannerUrl: "https://cdn.myanimelist.net/images/anime/1887/92364.jpg",
+    genres: ["Acción", "Aventura", "Comedia", "Fantasía", "Artes marciales"],
+    year: 1986,
+    status: "Finalizado",
+    seasonsCount: 5,
+    episodesCount: 153,
+    rating: 8.0,
+    popularityRank: 9,
+    mediaCategory: "Series",
+    franchiseTag: "Dragon Ball",
+    languages: ["Español Latino", "Japonés"],
+    hasPlayableSource: false
+  },
+  {
+    id: "mal_30694",
+    title: "Dragon Ball Super",
+    synopsis: "Tras derrotar a Majin Buu, Goku descubre nuevos universos, dioses de la destrucción y transformaciones legendarias.",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21175-1W9n8kS0oY5v.jpg",
+    bannerUrl: "https://cdn.myanimelist.net/images/anime/7/74606.jpg",
+    genres: ["Acción", "Aventura", "Comedia", "Artes marciales"],
+    year: 2015,
+    status: "Finalizado",
+    seasonsCount: 5,
+    episodesCount: 131,
+    rating: 7.4,
+    popularityRank: 10,
+    mediaCategory: "Series",
+    franchiseTag: "Dragon Ball",
+    languages: ["Español Latino", "Japonés"],
+    hasPlayableSource: false,
+    premiere: true
+  },
+  {
+    id: "mal_21",
+    title: "One Piece",
+    synopsis: "Monkey D. Luffy zarpa junto a los Sombrero de Paja para encontrar el tesoro legendario One Piece y convertirse en el Rey de los Piratas.",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-YCDoj1EkAxFn.jpg",
+    bannerUrl: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx21-YCDoj1EkAxFn.jpg",
+    genres: ["Acción", "Aventura", "Comedia", "Fantasía"],
+    year: 1999,
+    status: "En emisión",
+    seasonsCount: 21,
+    episodesCount: 1120,
+    rating: 8.7,
+    popularityRank: 11,
+    mediaCategory: "Series",
+    languages: ["Español Latino", "Japonés"],
+    hasPlayableSource: false,
+    premiere: true
+  },
+  {
+    id: "mal_52991",
+    title: "Sousou no Frieren",
+    synopsis: "La maga elfa Frieren emprende un nuevo viaje para comprender a los humanos tras la despedida de su antiguo grupo de héroes.",
+    coverUrl: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx154587-n1fmj33dG87k.jpg",
+    bannerUrl: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx154587-n1fmj33dG87k.jpg",
+    genres: ["Aventura", "Fantasía", "Drama"],
+    year: 2023,
+    status: "Finalizado",
+    seasonsCount: 1,
+    episodesCount: 28,
+    rating: 9.3,
+    popularityRank: 12,
+    mediaCategory: "Series",
+    languages: ["Español Latino", "Japonés"],
+    hasPlayableSource: false,
+    premiere: true
+  },
+  {
     id: "tvmaze_83",
     title: "Los Simpson (Todas las Temporadas)",
     synopsis: "Sátira animada de la familia Simpson en Springfield a lo largo de más de 35 temporadas.",
@@ -166,7 +274,7 @@ const CLIENT_FALLBACK_CATALOG = [
     seasonsCount: 36,
     episodesCount: 780,
     rating: 8.7,
-    popularityRank: 12,
+    popularityRank: 13,
     mediaCategory: "Series",
     franchiseTag: "Los Simpson",
     languages: ["Español Latino", "Inglés"],
@@ -187,6 +295,7 @@ const state = {
   profiles: [],
   favorites: new Map(),
   customLists: [],
+  customSources: [],
   watchHistory: new Map(),
   membership: { active: false, planId: "free", planName: "Plan Gratuito", priceArs: 0, expiresAt: null },
   customization: {
@@ -202,11 +311,14 @@ const state = {
   },
   featuredCatalog: [...CLIENT_FALLBACK_CATALOG],
   remoteAnimes: [],
+  remoteEpisodesByAnime: new Map(),
   searchResults: null,
   searchQuery: "",
   selectedGenre: "Todos",
   selectedCategory: "Todo",
   sortBy: "popular",
+  catalogPageSize: 24,
+  adminDiagnostics: { loading: false, error: null, data: null },
   route: window.location.pathname || "/",
   player: {
     mountedRouteKey: null,
@@ -318,6 +430,14 @@ function applyThemeCustomization() {
   }
 }
 
+function normalizeStatusLabel(status) {
+  const s = String(status || "").trim();
+  if (s === "Airing") return "En emisión";
+  if (s === "Finished") return "Finalizado";
+  if (s === "Upcoming") return "Próximamente";
+  return s || "Disponible";
+}
+
 function getAllAnimesMerged() {
   const map = new Map();
   for (const a of state.featuredCatalog) map.set(a.id, a);
@@ -331,24 +451,79 @@ function findAnimeById(animeId) {
   return getAllAnimesMerged().find((a) => a.id === animeId) || null;
 }
 
+async function ensureCloudEpisodesLoaded(animeId) {
+  if (!state.db || !state.user || !animeId || state.remoteEpisodesByAnime.has(animeId)) return;
+  try {
+    const snap = await getDocs(collection(state.db, "animes", animeId, "episodes"));
+    const eps = snap.docs
+      .map((d) => {
+        const data = d.data();
+        const urls = [data.videoUrl, ...Object.values(data.audioUrls || {})].filter(Boolean);
+        return {
+          id: d.id,
+          seasonNumber: Number(data.seasonNumber || 1),
+          episodeNumber: Number(data.episodeNumber || 1),
+          title: data.title || `Episodio ${data.episodeNumber || 1}`,
+          synopsis: data.synopsis || "",
+          durationSeconds: Number(data.durationSeconds || 1440),
+          urls
+        };
+      })
+      .sort((a, b) => a.seasonNumber - b.seasonNumber || a.episodeNumber - b.episodeNumber);
+    state.remoteEpisodesByAnime.set(animeId, eps);
+    if (window.location.pathname === `/anime/${animeId}`) {
+      renderRoute();
+    }
+  } catch {
+    // Non-fatal if anime doc only exists in external catalog
+  }
+}
+
 function getEpisodesForAnime(anime) {
   if (!anime) return [];
-  if (Array.isArray(anime.episodes) && anime.episodes.length > 0) return anime.episodes;
-  const count = Math.min(Math.max(Number(anime.episodesCount || 12), 1), 36);
-  const seasons = Math.max(Number(anime.seasonsCount || 1), 1);
-  const eps = [];
-  for (let i = 1; i <= count; i++) {
-    const s = seasons > 1 ? Math.min(seasons, Math.ceil(i / Math.max(1, Math.ceil(count / seasons)))) : 1;
-    eps.push({
-      id: `${anime.id}_s${s}_e${i}`,
-      seasonNumber: s,
-      episodeNumber: i,
-      title: `Episodio ${i}`,
-      durationSeconds: 1440,
-      urls: []
-    });
+  const cloudEps = state.remoteEpisodesByAnime.get(anime.id);
+  let baseEps = [];
+  if (Array.isArray(cloudEps) && cloudEps.length > 0) {
+    baseEps = cloudEps.map((e) => ({ ...e, urls: [...(e.urls || [])] }));
+  } else if (Array.isArray(anime.episodes) && anime.episodes.length > 0) {
+    baseEps = anime.episodes.map((e) => ({ ...e, urls: [...(e.urls || [])] }));
+  } else {
+    const count = Math.min(Math.max(Number(anime.episodesCount || 12), 1), 36);
+    const seasons = Math.max(Number(anime.seasonsCount || 1), 1);
+    for (let i = 1; i <= count; i++) {
+      const s = seasons > 1 ? Math.min(seasons, Math.ceil(i / Math.max(1, Math.ceil(count / seasons)))) : 1;
+      baseEps.push({
+        id: `${anime.id}_s${s}_e${i}`,
+        seasonNumber: s,
+        episodeNumber: i,
+        title: `Episodio ${i}`,
+        durationSeconds: 1440,
+        urls: []
+      });
+    }
   }
-  return eps;
+  const matchingCustom = state.customSources.filter((cs) => cs.animeId === anime.id && cs.videoUrl);
+  if (matchingCustom.length > 0) {
+    for (const cs of matchingCustom) {
+      const sNum = Number(cs.seasonNumber || 1);
+      const eNum = Number(cs.episodeNumber || 1);
+      const existing = baseEps.find((ep) => ep.seasonNumber === sNum && ep.episodeNumber === eNum);
+      if (existing) {
+        if (!existing.urls.includes(cs.videoUrl)) existing.urls.push(cs.videoUrl);
+      } else {
+        baseEps.push({
+          id: `${anime.id}_s${sNum}_e${eNum}`,
+          seasonNumber: sNum,
+          episodeNumber: eNum,
+          title: cs.title || `Episodio ${eNum}`,
+          durationSeconds: 1440,
+          urls: [cs.videoUrl]
+        });
+      }
+    }
+    baseEps.sort((a, b) => a.seasonNumber - b.seasonNumber || a.episodeNumber - b.episodeNumber);
+  }
+  return baseEps;
 }
 
 // --- Router ---
@@ -420,6 +595,7 @@ async function initFirebase() {
       state.profiles = [];
       state.favorites.clear();
       state.customLists = [];
+      state.customSources = [];
       state.watchHistory.clear();
       state.membership = { active: false, planId: "free", planName: "Plan Gratuito", priceArs: 0, expiresAt: null };
       if (state.player.selectedServer === "omega") state.player.selectedServer = "zeus";
@@ -661,6 +837,22 @@ function subscribeCatalogAndNotifications() {
       () => {}
     )
   );
+  // Custom authorized user sources synced with Android
+  const uid = state.user?.uid;
+  if (uid) {
+    state.unsubs.push(
+      onSnapshot(
+        collection(state.db, "users", uid, "customSources"),
+        (qs) => {
+          state.customSources = qs.docs.map((d) => ({ id: d.id, ...d.data() }));
+          if (!window.location.pathname.startsWith("/ver/")) {
+            renderRoute();
+          }
+        },
+        () => {}
+      )
+    );
+  }
 }
 
 function updateAuthHeader() {
@@ -738,9 +930,14 @@ async function runCatalogSearch(qText) {
   });
 }
 
+function hasCustomSourceForAnime(animeId) {
+  return state.customSources.some((cs) => cs.animeId === animeId && cs.videoUrl);
+}
+
 // --- UI Card Builders ---
 function renderAnimeCard(anime) {
-  const availLabel = anime.hasPlayableSource
+  const playable = Boolean(anime.hasPlayableSource || hasCustomSourceForAnime(anime.id));
+  const availLabel = playable
     ? `<span class="badge-avail">Integrado</span>`
     : `<span class="badge-avail catalog">Sin fuente</span>`;
 
@@ -905,11 +1102,15 @@ function renderCatalog() {
   else if (state.sortBy === "title") filtered = [...filtered].sort((a, b) => (a.title || "").localeCompare(b.title || ""));
   else filtered = [...filtered].sort((a, b) => (a.popularityRank || 999) - (b.popularityRank || 999));
 
+  const totalFiltered = filtered.length;
+  const visibleItems = filtered.slice(0, state.catalogPageSize);
+  const hasMore = visibleItems.length < totalFiltered;
+
   return `
     <div class="panel">
       <div class="row-gap" style="justify-content: space-between;">
         <div>
-          <h1 style="margin:0;">Catálogo ANIMEVERSE (${filtered.length})</h1>
+          <h1 style="margin:0;">Catálogo ANIMEVERSE (${totalFiltered})</h1>
           <p class="muted small" style="margin:6px 0 0;">Populares · Recientes · Clásicos · Películas · Temporadas · AniList · Jikan · TVMaze · Licencias Abiertas</p>
         </div>
         <select id="catalogSortSelect" aria-label="Ordenar catálogo">
@@ -933,8 +1134,15 @@ function renderCatalog() {
     </div>
 
     ${
-      filtered.length > 0
-        ? `<div class="anime-grid">${filtered.map(renderAnimeCard).join("")}</div>`
+      visibleItems.length > 0
+        ? `<div class="anime-grid">${visibleItems.map(renderAnimeCard).join("")}</div>
+           ${
+             hasMore
+               ? `<div style="text-align:center; margin-top:20px;">
+                    <button class="btn btn-outline" id="loadMoreCatalogBtn">Cargar más (${totalFiltered - visibleItems.length} restantes)</button>
+                  </div>`
+               : ""
+           }`
         : `<div class="panel" style="text-align:center;">
              <h3>No encontramos títulos con esos filtros</h3>
              <p class="muted">Prueba buscando otra franquicia o reiniciando los filtros.</p>
@@ -949,14 +1157,19 @@ function renderAnimeDetail(animeId) {
   if (!anime) {
     return `<div class="panel"><h2>Título no encontrado</h2><button class="btn btn-primary" data-link="/catalogo">Volver al catálogo</button></div>`;
   }
+  ensureCloudEpisodesLoaded(anime.id);
   const episodes = getEpisodesForAnime(anime);
   const isFav = state.favorites.has(anime.id);
-  const isPlayable = Boolean(anime.hasPlayableSource || episodes.some((ep) => Array.isArray(ep.urls) && ep.urls.length > 0));
+  const isPlayable = Boolean(
+    anime.hasPlayableSource ||
+    hasCustomSourceForAnime(anime.id) ||
+    episodes.some((ep) => Array.isArray(ep.urls) && ep.urls.length > 0)
+  );
 
   return `
     <section class="hero-banner" style="background-image: url('${esc(anime.bannerUrl || anime.coverUrl || "/assets/img_hero_animeverse.jpg")}');">
       <div class="hero-overlay">
-        <span class="hero-tag">${esc(anime.status || "Disponible")} · ${esc(anime.year || "")} · ★ ${Number(anime.rating || 8.0).toFixed(1)} · ${esc(anime.seasonsCount || 1)} temp.</span>
+        <span class="hero-tag">${esc(normalizeStatusLabel(anime.status))} · ${esc(anime.year || "")} · ★ ${Number(anime.rating || 8.0).toFixed(1)} · ${esc(anime.seasonsCount || 1)} temp.</span>
         <h1>${esc(anime.title)}</h1>
         <p>${esc(anime.synopsis || "Sin sinopsis disponible.")}</p>
         <div class="row-gap">
@@ -1424,13 +1637,153 @@ function renderMembership() {
   `;
 }
 
+async function runWebAdminDiagnostics() {
+  if (!state.user || !state.isAdmin) return;
+  state.adminDiagnostics = { loading: true, error: null, data: state.adminDiagnostics.data };
+  if (window.location.pathname === "/admin") renderRoute();
+  try {
+    const token = await state.user.getIdToken(true);
+    const resp = await fetch("/api/admin/diagnostics", {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const payload = await resp.json();
+    if (!resp.ok) {
+      throw new Error(payload?.message || `HTTP ${resp.status}`);
+    }
+    state.adminDiagnostics = { loading: false, error: null, data: payload };
+  } catch (err) {
+    state.adminDiagnostics = {
+      loading: false,
+      error: err?.message || "No se pudo ejecutar el diagnóstico",
+      data: state.adminDiagnostics.data
+    };
+  }
+  if (window.location.pathname === "/admin") renderRoute();
+}
+
+function renderDiagBadge(status) {
+  const s = String(status || "").toLowerCase();
+  if (s === "online" || s === "ok" || s === "connected" || s === "true") {
+    return `<span class="diag-badge ok">En línea</span>`;
+  }
+  if (s === "degraded" || s === "backup") {
+    return `<span class="diag-badge degraded">Degradado</span>`;
+  }
+  return `<span class="diag-badge err">${esc(status || "Error")}</span>`;
+}
+
 function renderAdmin() {
   if (!state.isAdmin) {
-    return `<div class="panel"><h2>Acceso restringido</h2><p class="muted">Solo administradores autorizados pueden publicar en el catálogo maestro.</p></div>`;
+    return `<div class="panel"><h2>Acceso restringido</h2><p class="muted">Solo administradores autorizados pueden acceder al panel y diagnóstico del sistema.</p></div>`;
   }
+
+  const diag = state.adminDiagnostics;
+  const d = diag.data;
+  if (!d && !diag.loading && !diag.error) {
+    setTimeout(() => runWebAdminDiagnostics(), 0);
+  }
+
+  const serversList = d ? [d.servers?.zeus, d.servers?.dark, d.servers?.omega].filter(Boolean) : [];
+  const p = state.player;
+
   return `
     <div class="panel">
-      <h1 style="margin-top:0;">Panel Administrador ANIMEVERSE</h1>
+      <div class="row-gap" style="justify-content: space-between;">
+        <div>
+          <h1 style="margin:0;">Diagnóstico del Sistema ANIMEVERSE</h1>
+          <p class="muted small" style="margin:4px 0 0;">
+            ${
+              d?.checkedAt
+                ? `Última comprobación: ${new Date(d.checkedAt).toLocaleString("es-AR")}`
+                : "Estado en vivo de servidores, base de datos, APIs externas y reproductor"
+            }
+          </p>
+        </div>
+        <button class="btn btn-primary btn-sm" id="refreshDiagnosticsBtn" ${diag.loading ? "disabled" : ""}>
+          ${diag.loading ? "Verificando..." : "↻ Ejecutar diagnóstico"}
+        </button>
+      </div>
+
+      ${diag.error ? `<p class="error-text" style="margin-top:10px;">Error: ${esc(diag.error)}</p>` : ""}
+
+      <div class="diag-grid">
+        ${serversList
+          .map(
+            (srv) => `
+          <div class="diag-card">
+            <div class="diag-head">
+              <strong>Servidor ${esc(srv.server)}</strong>
+              ${renderDiagBadge(srv.status)}
+            </div>
+            <div class="muted small">Fuentes activas: ${srv.activeCount}/${srv.checkedCount} · Latencia: ${srv.latencyMs} ms</div>
+            ${srv.membershipEnforced ? `<div class="muted small">Control Plus: Verificado en servidor</div>` : ""}
+          </div>
+        `
+          )
+          .join("")}
+
+        ${
+          d?.database
+            ? `
+          <div class="diag-card">
+            <div class="diag-head">
+              <strong>Base de datos Firestore</strong>
+              ${renderDiagBadge(d.database.status)}
+            </div>
+            <div class="muted small">HTTP ${d.database.httpStatus} · Latencia: ${d.database.latencyMs} ms</div>
+            <div class="muted small">DB: ${esc(String(d.database.databaseId || "").slice(0, 26))}…</div>
+          </div>
+        `
+            : ""
+        }
+
+        <div class="diag-card">
+          <div class="diag-head">
+            <strong>Reproductor Web</strong>
+            ${renderDiagBadge(p.status === "error" ? "error" : "online")}
+          </div>
+          <div class="muted small">Estado: ${esc(p.statusMessage || p.status || "Listo")}</div>
+          <div class="muted small">Soporte: MP4, HLS (.m3u8), DASH (.mpd), WebVTT/SRT</div>
+        </div>
+      </div>
+
+      ${
+        d?.apis?.length
+          ? `
+        <h3 style="margin:18px 0 8px;">APIs Externas</h3>
+        <div class="diag-grid">
+          ${d.apis
+            .map(
+              (api) => `
+            <div class="diag-card">
+              <div class="diag-head">
+                <strong>${esc(api.name)}</strong>
+                ${renderDiagBadge(api.ok ? "online" : "error")}
+              </div>
+              <div class="muted small">HTTP ${api.status || 0} · ${api.latencyMs} ms ${api.error ? `· ${esc(api.error)}` : ""}</div>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+      `
+          : ""
+      }
+
+      <div class="diag-card" style="margin-top:12px;">
+        <strong>Últimos errores recientes (${d?.recentErrors?.length || 0})</strong>
+        ${
+          d?.recentErrors?.length
+            ? `<ul class="diag-error-list">${d.recentErrors
+                .map((e) => `<li>[${esc(e.at)}] ${esc(e.source)}: ${esc(e.message)}</li>`)
+                .join("")}</ul>`
+            : `<p class="muted small" style="margin:6px 0 0;">Sin errores recientes registrados en el servidor.</p>`
+        }
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 style="margin-top:0;">Publicar en Catálogo Maestro</h2>
       <p class="muted small">Publicá nuevos títulos y fuentes integradas compartidas en tiempo real con Android y animeverse.com.ar.</p>
       <form id="adminPublishForm" class="stack">
         <input type="text" id="admTitle" placeholder="Título del anime" required />
@@ -1438,7 +1791,7 @@ function renderAdmin() {
         <input type="url" id="admCover" placeholder="URL de portada (https://...)" required />
         <input type="url" id="admVideoUrl" placeholder="URL de episodio 1 (MP4/HLS https://...)" required />
         <div class="row-gap">
-          <input type="number" id="admYear" value="2025" min="1950" max="2100" required />
+          <input type="number" id="admYear" value="2025" min="1900" max="2100" required />
           <input type="text" id="admGenres" value="Acción, Aventura" placeholder="Géneros separados por coma" required />
         </div>
         <button type="submit" class="btn btn-primary">Publicar anime y episodio 1</button>
@@ -1637,7 +1990,7 @@ function attachSubtitlesToVideo(video) {
               )}&title=${encodeURIComponent(anime?.title || episodeId)}`
             ];
           }
-          if (rawUrl.toLowerCase().includes(".srt")) {
+          if (/^https?:\/\//i.test(rawUrl)) {
             return [lang, `/api/subtitles/fetch?url=${encodeURIComponent(rawUrl)}`];
           }
           return [lang, rawUrl];
@@ -1846,6 +2199,7 @@ function attachPlayerOverlayEvents() {
     state.player.activeUrlIndex = 0;
     state.player.retryAttemptOnUrl = 0;
     state.player.stallRetryCount = 0;
+    state.player.triedServers = null;
     fetchAndAttachServerSources(true);
   });
 
@@ -1891,6 +2245,7 @@ async function startPlaybackSession(animeId, seasonNumber, episodeNumber) {
   p.activeUrlIndex = 0;
   p.retryAttemptOnUrl = 0;
   p.stallRetryCount = 0;
+  p.triedServers = null;
   p.diagnostics = [];
 
   if (p.selectedServer === "omega" && !state.membership.active) {
@@ -2067,7 +2422,10 @@ function playCurrentServerCandidate() {
     }
   }, 15000);
 
-  video.onerror = () => handleVideoError("MEDIA_ELEMENT_ERROR", gen);
+  video.onerror = () => {
+    const code = video.error?.code ? `_${video.error.code}` : "";
+    handleVideoError(`MEDIA_ELEMENT_ERROR${code}`, gen);
+  };
   video.onended = () => {
     if (p.loadGeneration !== gen) return;
     persistWatchProgress(video, true);
@@ -2255,6 +2613,9 @@ async function selectPlaybackServer(server) {
 
   p.selectedServer = server;
   p.activeUrlIndex = 0;
+  p.retryAttemptOnUrl = 0;
+  p.stallRetryCount = 0;
+  p.triedServers = null;
   saveRememberedServer(state.user?.uid, server);
   syncPlaybackPreferencesToCloud(video);
   updateServerButtonsUi();
@@ -2374,85 +2735,101 @@ async function toggleFavorite(animeId) {
   const anime = findAnimeById(animeId);
   if (!anime) return;
   const ref = doc(state.db, "users", state.user.uid, "profiles", state.activeProfileId, "favorites", animeId);
-  if (state.favorites.has(animeId)) {
-    await deleteDoc(ref);
-    showToast("Quitado de favoritos");
-  } else {
-    await setDoc(ref, {
-      animeId,
-      title: String(anime.title || animeId).slice(0, 200),
-      coverUrl: String(anime.coverUrl || "").slice(0, 1000),
-      score: Number(anime.rating || 8.0),
-      year: Math.min(2100, Math.max(1900, Math.round(Number(anime.year || 2024)))),
-      genres: (anime.genres || ["Anime"]).slice(0, 10),
-      totalEpisodes: Math.max(0, Math.round(Number(anime.episodesCount || 1))),
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    });
-    showToast("Agregado a favoritos ♥");
+  try {
+    if (state.favorites.has(animeId)) {
+      await deleteDoc(ref);
+      showToast("Quitado de favoritos");
+    } else {
+      await setDoc(ref, {
+        animeId,
+        title: String(anime.title || animeId).slice(0, 200),
+        coverUrl: String(anime.coverUrl || "").slice(0, 1000),
+        score: Number(anime.rating || 8.0),
+        year: Math.min(2100, Math.max(1900, Math.round(Number(anime.year || 2024)))),
+        genres: (anime.genres || ["Anime"]).slice(0, 10),
+        totalEpisodes: Math.max(0, Math.round(Number(anime.episodesCount || 1))),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      showToast("Agregado a favoritos ♥");
+    }
+  } catch (err) {
+    showToast(err?.message || "No se pudo actualizar favoritos");
   }
 }
 
 async function createCustomList(name) {
   if (!state.user || !name) return;
-  const listId = `list_${Date.now()}`;
-  await setDoc(doc(state.db, "users", state.user.uid, "profiles", state.activeProfileId, "lists", listId), {
-    name: name.slice(0, 40),
-    description: "Lista creada desde AnimeVerse Web",
-    animeIds: [],
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp()
-  });
-  showToast(`Lista "${name}" creada`);
+  try {
+    const listId = `list_${Date.now()}`;
+    await setDoc(doc(state.db, "users", state.user.uid, "profiles", state.activeProfileId, "lists", listId), {
+      name: name.slice(0, 40),
+      description: "Lista creada desde AnimeVerse Web",
+      animeIds: [],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    showToast(`Lista "${name}" creada`);
+  } catch (err) {
+    showToast(err?.message || "No se pudo crear la lista");
+  }
 }
 
 async function addAnimeToFirstOrNewList(animeId) {
   if (!state.user) return openModal("authModal");
-  let target = state.customLists[0];
-  if (!target) {
-    await createCustomList("Mi Lista");
-    showToast("Lista creada. Tocá nuevamente para añadir.");
-    return;
+  try {
+    let target = state.customLists[0];
+    if (!target) {
+      await createCustomList("Mi Lista");
+      showToast("Lista creada. Tocá nuevamente para añadir.");
+      return;
+    }
+    const ref = doc(state.db, "users", state.user.uid, "profiles", state.activeProfileId, "lists", target.id);
+    const nextIds = Array.from(new Set([...(target.animeIds || []), animeId])).slice(0, 100);
+    await updateDoc(ref, {
+      name: target.name,
+      description: target.description || "",
+      animeIds: nextIds,
+      updatedAt: serverTimestamp()
+    });
+    showToast(`Agregado a "${target.name}"`);
+  } catch (err) {
+    showToast(err?.message || "Error al actualizar tu lista");
   }
-  const ref = doc(state.db, "users", state.user.uid, "profiles", state.activeProfileId, "lists", target.id);
-  const nextIds = Array.from(new Set([...(target.animeIds || []), animeId])).slice(0, 100);
-  await updateDoc(ref, {
-    name: target.name,
-    description: target.description || "",
-    animeIds: nextIds,
-    updatedAt: serverTimestamp()
-  });
-  showToast(`Agregado a "${target.name}"`);
 }
 
 async function activateOrCancelMembership(activate) {
   if (!state.user) return openModal("authModal");
-  const token = await state.user.getIdToken(true);
-  const endpoint = activate ? "/api/membership/activate" : "/api/membership/cancel";
-  const resp = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      paymentLabel: activate ? "AnimeVerse Plus Web ($2.000 ARS/mes)" : "Plan Gratuito"
-    })
-  });
-  const data = await resp.json();
-  if (!resp.ok) {
-    showToast(data.message || "Error actualizando membresía");
-    return;
+  try {
+    const token = await state.user.getIdToken(true);
+    const endpoint = activate ? "/api/membership/activate" : "/api/membership/cancel";
+    const resp = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        paymentLabel: activate ? "AnimeVerse Plus Web ($2.000 ARS/mes)" : "Plan Gratuito"
+      })
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      showToast(data.message || "Error actualizando membresía");
+      return;
+    }
+    state.membership = {
+      active: Boolean(data.active),
+      planId: data.planId,
+      planName: data.planName,
+      priceArs: data.priceArs,
+      expiresAt: data.expiresAt ? Date.parse(data.expiresAt) : null
+    };
+    showToast(activate ? "¡AnimeVerse Plus activado! Servidor OMEGA desbloqueado 👑" : "Membresía cancelada");
+    renderRoute();
+  } catch (err) {
+    showToast(err?.message || "Error de conexión con el servidor");
   }
-  state.membership = {
-    active: Boolean(data.active),
-    planId: data.planId,
-    planName: data.planName,
-    priceArs: data.priceArs,
-    expiresAt: data.expiresAt ? Date.parse(data.expiresAt) : null
-  };
-  showToast(activate ? "¡AnimeVerse Plus activado! Servidor OMEGA desbloqueado 👑" : "Membresía cancelada");
-  renderRoute();
 }
 
 async function saveCustomizationToCloud() {
@@ -2460,27 +2837,31 @@ async function saveCustomizationToCloud() {
     openModal("omegaModal");
     return;
   }
-  const ref = doc(state.db, "users", state.user.uid, "preferences", "customization");
-  const existing = await getDoc(ref);
-  const payload = {
-    themeKey: state.customization.themeKey || "cyber_violet",
-    backgroundStyle: state.customization.backgroundStyle || "void",
-    cardShapeStyle: state.customization.cardShapeStyle || "rounded",
-    gridColumnsMode: state.customization.gridColumnsMode || "auto",
-    neonGlowEnabled: Boolean(state.customization.neonGlowEnabled),
-    seekIncrementSeconds: Number(state.customization.seekIncrementSeconds || 10),
-    customBadge: String($("#customBadgeInput")?.value || "STREAMING NEXUS").slice(0, 30),
-    showWeeklyPick: Boolean(state.customization.showWeeklyPick),
-    showGenresStrip: Boolean(state.customization.showGenresStrip),
-    updatedAt: serverTimestamp()
-  };
-  if (existing.exists()) {
-    await updateDoc(ref, payload);
-  } else {
-    await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+  try {
+    const ref = doc(state.db, "users", state.user.uid, "preferences", "customization");
+    const existing = await getDoc(ref);
+    const payload = {
+      themeKey: state.customization.themeKey || "cyber_violet",
+      backgroundStyle: state.customization.backgroundStyle || "void",
+      cardShapeStyle: state.customization.cardShapeStyle || "rounded",
+      gridColumnsMode: state.customization.gridColumnsMode || "auto",
+      neonGlowEnabled: Boolean(state.customization.neonGlowEnabled),
+      seekIncrementSeconds: Number(state.customization.seekIncrementSeconds || 10),
+      customBadge: String($("#customBadgeInput")?.value || "STREAMING NEXUS").slice(0, 30),
+      showWeeklyPick: Boolean(state.customization.showWeeklyPick),
+      showGenresStrip: Boolean(state.customization.showGenresStrip),
+      updatedAt: serverTimestamp()
+    };
+    if (existing.exists()) {
+      await updateDoc(ref, payload);
+    } else {
+      await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+    }
+    applyThemeCustomization();
+    showToast("Estilo guardado y sincronizado con Android ★");
+  } catch (err) {
+    showToast(err?.message || "No se pudo guardar la personalización");
   }
-  applyThemeCustomization();
-  showToast("Estilo guardado y sincronizado con Android ★");
 }
 
 // --- Event Delegation ---
@@ -2620,7 +3001,19 @@ function bindGlobalEvents() {
       state.selectedGenre = "Todos";
       state.selectedCategory = "Todo";
       state.searchResults = null;
+      state.catalogPageSize = 24;
       renderRoute();
+      return;
+    }
+
+    if (e.target.id === "loadMoreCatalogBtn") {
+      state.catalogPageSize += 24;
+      renderRoute();
+      return;
+    }
+
+    if (e.target.id === "refreshDiagnosticsBtn") {
+      runWebAdminDiagnostics();
       return;
     }
 

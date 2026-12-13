@@ -384,3 +384,266 @@ test("Health probe keeps open-license streams on transient timeout and drops HTT
   }
 });
 
+test("OPEN_CATALOG avoids non-CORS Apple/Theo HLS manifests for Web compatibility", async () => {
+  const { OPEN_CATALOG } = await import("../lib/sourceEngine.js");
+  for (const anime of OPEN_CATALOG) {
+    for (const ep of anime.episodes || []) {
+      assert.ok((ep.urls || []).length > 0, `${ep.id} must have at least one URL`);
+      for (const u of ep.urls) {
+        assert.ok(
+          !u.includes("devstreaming-cdn.apple.com") &&
+            !u.includes("cdn.theoplayer.com") &&
+            !u.includes("media.w3.org"),
+          `Incompatible or 403/non-CORS URL found in Web OPEN_CATALOG (${ep.id}): ${u}`
+        );
+      }
+    }
+  }
+});
+
+test("resolveSmartSources includes user customSources and custom subtitles from Firestore", async () => {
+  const customFetch = async (url) => {
+    const u = String(url);
+    if (u.includes("identitytoolkit.googleapis.com/v1/accounts:lookup")) {
+      return new Response(
+        JSON.stringify({
+          users: [{ localId: "user_custom_1", email: "user@animeverse.com.ar", displayName: "Otaku", emailVerified: true }]
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    if (u.includes("/users/user_custom_1/customSources")) {
+      return new Response(
+        JSON.stringify({
+          documents: [
+            {
+              fields: {
+                animeId: { stringValue: "mal_813" },
+                seasonNumber: { integerValue: "1" },
+                episodeNumber: { integerValue: "1" },
+                videoUrl: { stringValue: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" },
+                subtitleUrl: { stringValue: "https://example.com/subs/dbz_es.vtt" },
+                audioLanguage: { stringValue: "Español" }
+              }
+            }
+          ]
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    if (u.includes("archive.org/advancedsearch.php")) {
+      return new Response(JSON.stringify({ response: { docs: [] } }), { status: 200 });
+    }
+    return new Response("{}", { status: 404 });
+  };
+
+  const app = createApp({ fetchImpl: customFetch, verifyHealth: false });
+  const { server, baseUrl } = await listenEphemeral(app);
+  try {
+    const resp = await fetch(`${baseUrl}/api/sources/resolve?animeId=mal_813&season=1&episode=1&server=zeus`, {
+      headers: { Authorization: "Bearer valid-token" }
+    });
+    assert.equal(resp.status, 200);
+    const data = await resp.json();
+    assert.equal(data.available, true);
+    assert.ok(data.zeus.includes("https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"));
+    assert.equal(data.subtitleUrls?.Español, "https://example.com/subs/dbz_es.vtt");
+  } finally {
+    server.close();
+  }
+});
+
+test("GET /api/admin/diagnostics enforces RBAC (401/403) and returns redacted diagnostics for admin", async () => {
+  const diagFetch = async (url) => {
+    const u = String(url);
+    if (u.includes("identitytoolkit.googleapis.com/v1/accounts:lookup")) {
+      return new Response(
+        JSON.stringify({
+          users: [{ localId: "user_1", email: "viewer@example.com", displayName: "Viewer", emailVerified: true }]
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    if (u.includes("/admins/user_1")) {
+      return new Response(JSON.stringify({ error: { code: 404, status: "NOT_FOUND" } }), { status: 404 });
+    }
+    if (u.includes("/users/user_1") && !u.includes("/membership/")) {
+      return new Response(
+        JSON.stringify({ fields: { role: { stringValue: "user" } } }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    if (u.includes("api.jikan.moe")) {
+      throw new Error("Jikan failed ?key=AIzaSySecretKey123456789012345678901&token=tok_abc");
+    }
+    return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  const app = createApp({ fetchImpl: diagFetch, verifyHealth: false });
+  const { server, baseUrl } = await listenEphemeral(app);
+  try {
+    const unauth = await fetch(`${baseUrl}/api/admin/diagnostics`);
+    assert.equal(unauth.status, 401);
+
+    const nonAdmin = await fetch(`${baseUrl}/api/admin/diagnostics`, {
+      headers: { Authorization: "Bearer non-admin-token" }
+    });
+    assert.equal(nonAdmin.status, 403);
+  } finally {
+    server.close();
+  }
+
+  const adminFetch = async (url) => {
+    const u = String(url);
+    if (u.includes("identitytoolkit.googleapis.com/v1/accounts:lookup")) {
+      return new Response(
+        JSON.stringify({
+          users: [{ localId: "admin_uid", email: "aybaragustin510@gmail.com", displayName: "Admin", emailVerified: true }]
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    if (u.includes("/users/admin_uid")) {
+      return new Response(
+        JSON.stringify({ fields: { role: { stringValue: "admin" } } }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    if (u.includes("api.jikan.moe")) {
+      throw new Error("Bearer secretJwtToken.part2.part3 ?key=AIzaSySecretKey123456789012345678901");
+    }
+    if (u.includes("graphql.anilist.co")) {
+      return new Response(JSON.stringify({ data: { Page: { media: [] } } }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ response: { docs: [] } }), { status: 200 });
+  };
+
+  const adminApp = createApp({ fetchImpl: adminFetch, verifyHealth: false });
+  const srv2 = await listenEphemeral(adminApp);
+  try {
+    // Trigger an error containing secrets to verify ring buffer redaction
+    await fetch(`${srv2.baseUrl}/api/catalog/featured`);
+    const resp = await fetch(`${srv2.baseUrl}/api/admin/diagnostics`, {
+      headers: { Authorization: "Bearer admin-token" }
+    });
+    assert.equal(resp.status, 200);
+    const data = await resp.json();
+    assert.ok(data.checkedAt);
+    assert.equal(data.servers.zeus.server, "ZEUS");
+    assert.equal(data.servers.dark.server, "DARK");
+    assert.equal(data.servers.omega.server, "OMEGA");
+    assert.equal(data.servers.omega.membershipEnforced, true);
+    assert.ok(data.database);
+    assert.ok(Array.isArray(data.apis) && data.apis.length >= 4);
+    assert.ok(data.playerCapabilities.formats.includes("MPEG-DASH (.mpd)"));
+    const serialized = JSON.stringify(data.recentErrors || []);
+    assert.ok(!serialized.includes("secretJwtToken"));
+    assert.ok(!serialized.includes("AIzaSySecretKey"));
+  } finally {
+    srv2.server.close();
+  }
+});
+
+test("SSRF blocklist rejects private/loopback/IPv6 hosts in /api/subtitles/fetch and validates /api/sources/resolve params", async () => {
+  const app = createApp({ fetchImpl: createMockFetch(), verifyHealth: false });
+  const { server, baseUrl } = await listenEphemeral(app);
+  try {
+    for (const badUrl of [
+      "http://172.16.0.1/sub.vtt",
+      "http://[::1]/sub.vtt",
+      "http://0.0.0.0/sub.vtt",
+      "http://metadata.google.internal/computeMetadata/v1/"
+    ]) {
+      const resp = await fetch(`${baseUrl}/api/subtitles/fetch?url=${encodeURIComponent(badUrl)}`);
+      assert.equal(resp.status, 403, `Expected 403 for SSRF URL ${badUrl}`);
+    }
+
+    const badSeason = await fetch(`${baseUrl}/api/sources/resolve?animeId=open_sintel&season=0&episode=1`);
+    assert.equal(badSeason.status, 400);
+
+    const badEp = await fetch(`${baseUrl}/api/sources/resolve?animeId=open_sintel&season=1&episode=-5`);
+    assert.equal(badEp.status, 400);
+  } finally {
+    server.close();
+  }
+});
+
+test("Catalog featured & search support pagination and AniList/TVMaze fallback when Jikan fails", async () => {
+  const multiApiFetch = async (url) => {
+    const u = String(url);
+    if (u.includes("api.jikan.moe")) {
+      throw new Error("Simulated Jikan outage");
+    }
+    if (u.includes("graphql.anilist.co")) {
+      return new Response(
+        JSON.stringify({
+          data: {
+            Page: {
+              media: [
+                {
+                  id: 9901,
+                  idMal: 52991,
+                  title: { english: "Frieren: Beyond Journey's End", romaji: "Sousou no Frieren" },
+                  description: "Aventura fantástica.",
+                  coverImage: { extraLarge: "https://example.com/frieren.jpg" },
+                  genres: ["Adventure", "Fantasy"],
+                  seasonYear: 2023,
+                  status: "FINISHED",
+                  episodes: 28,
+                  averageScore: 91,
+                  popularity: 300000,
+                  format: "TV"
+                }
+              ]
+            }
+          }
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    if (u.includes("api.tvmaze.com")) {
+      return new Response(
+        JSON.stringify([
+          {
+            score: 1.0,
+            show: {
+              id: 83,
+              name: "The Simpsons",
+              type: "Animation",
+              genres: ["Comedy"],
+              status: "Running",
+              premiered: "1989-12-17",
+              rating: { average: 8.7 },
+              image: { original: "https://example.com/simpsons.jpg" },
+              summary: "Familia animada."
+            }
+          }
+        ]),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      );
+    }
+    return new Response("{}", { status: 404 });
+  };
+
+  const app = createApp({ fetchImpl: multiApiFetch, verifyHealth: false });
+  const { server, baseUrl } = await listenEphemeral(app);
+  try {
+    const p1 = await fetch(`${baseUrl}/api/catalog/featured?page=1&limit=5`);
+    assert.equal(p1.status, 200);
+    const d1 = await p1.json();
+    assert.equal(d1.items.length, 5);
+    assert.equal(d1.page, 1);
+    assert.equal(d1.limit, 5);
+    assert.equal(d1.hasMore, true);
+    assert.ok(d1.total > 5);
+
+    const searchResp = await fetch(`${baseUrl}/api/catalog/search?q=Simpsons&page=1&limit=10`);
+    assert.equal(searchResp.status, 200);
+    const searchData = await searchResp.json();
+    assert.ok(searchData.items.some((x) => x.title.includes("Simpsons")));
+  } finally {
+    server.close();
+  }
+});
+
+

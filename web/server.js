@@ -12,10 +12,18 @@ import {
   buildSampleVtt,
   checkUserMembershipFromFirestore,
   convertSrtToVtt,
+  fetchAniListFeatured,
+  fetchWithTimeout,
+  isBlockedPrivateHost,
   isDirectEmbeddableUrl,
   matchesCatalogCategory,
   resolveSmartSources,
+  runBackendDiagnostics,
+  searchAniList,
+  searchTvMaze,
   setMembershipInFirestore,
+  translateGenreToSpanish,
+  verifyAdminUser,
   verifyFirebaseIdToken
 } from "./lib/sourceEngine.js";
 
@@ -74,16 +82,47 @@ export function createApp({ fetchImpl = fetch, verifyHealth = true } = {}) {
     })
   );
 
+  const recentErrors = [];
+  const sanitizeErrorMessage = (msg) =>
+    String(msg || "Error desconocido")
+      .replace(/Bearer\s+[A-Za-z0-9\-_.]+/gi, "Bearer [REDACTED]")
+      .replace(/([?&](?:key|token|secret|password)=)[^&\s]+/gi, "$1[REDACTED]")
+      .replace(/AIza[0-9A-Za-z_\-]{20,}/g, "[API_KEY_REDACTED]")
+      .slice(0, 220);
+
+  const recordServerError = (source, err) => {
+    recentErrors.push({
+      at: new Date().toISOString(),
+      source: String(source || "server").slice(0, 48),
+      message: sanitizeErrorMessage(err?.message || err)
+    });
+    if (recentErrors.length > 25) recentErrors.shift();
+  };
+
+  const catalogCache = new Map();
+  const CATALOG_TTL_MS = 5 * 60 * 1000;
+
   // Domain & HTTPS canonical enforcement middleware (www -> animeverse.com.ar, http -> https in prod)
   app.use((req, res, next) => {
     const rawHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].split(":")[0].trim().toLowerCase();
     const proto = String(req.headers["x-forwarded-proto"] || req.protocol || "http").toLowerCase();
     const isProd = process.env.NODE_ENV === "production";
+    const enforceCanonical = process.env.ENFORCE_CANONICAL_HOST === "true";
 
     if (rawHost === `www.${CANONICAL_DOMAIN}`) {
       return res.redirect(301, `https://${CANONICAL_DOMAIN}${req.originalUrl}`);
     }
     if (isProd && rawHost === CANONICAL_DOMAIN && proto !== "https") {
+      return res.redirect(301, `https://${CANONICAL_DOMAIN}${req.originalUrl}`);
+    }
+    if (
+      isProd &&
+      enforceCanonical &&
+      rawHost &&
+      rawHost !== CANONICAL_DOMAIN &&
+      rawHost !== "localhost" &&
+      rawHost !== "127.0.0.1"
+    ) {
       return res.redirect(301, `https://${CANONICAL_DOMAIN}${req.originalUrl}`);
     }
 
@@ -127,53 +166,102 @@ export function createApp({ fetchImpl = fetch, verifyHealth = true } = {}) {
     return res.redirect(302, "/descargar-apk");
   });
 
-  app.get("/api/catalog/featured", async (_req, res) => {
+  const mapJikanItem = (item) => ({
+    id: `mal_${item.mal_id}`,
+    malId: item.mal_id,
+    title: item.title_english || item.title,
+    synopsis: item.synopsis || "Sin sinopsis disponible en MyAnimeList.",
+    coverUrl: item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url || "",
+    bannerUrl: item.images?.webp?.large_image_url || "",
+    genres: (item.genres || []).map((g) => translateGenreToSpanish(g.name)).filter(Boolean).slice(0, 4),
+    year: item.year || item.aired?.prop?.from?.year || 2024,
+    status: item.airing ? "En emisión" : "Finalizado",
+    seasonsCount: 1,
+    episodesCount: item.episodes || 12,
+    rating: item.score || 7.9,
+    popularityRank: item.popularity || 999,
+    mediaCategory:
+      item.type === "Movie"
+        ? "Películas"
+        : item.type === "OVA"
+        ? "OVAs"
+        : item.type === "Special"
+        ? "Especiales"
+        : "Series",
+    languages: ["Japonés", "Español Latino"],
+    hasPlayableSource: false
+  });
+
+  app.get("/api/catalog/featured", async (req, res) => {
+    const page = Math.max(1, Number.parseInt(String(req.query.page || "1"), 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(String(req.query.limit || "60"), 10) || 60));
+
     let livePopular = [];
-    try {
-      const resp = await fetchImpl("https://api.jikan.moe/v4/top/anime?filter=bypopularity&limit=16", {
-        headers: { "User-Agent": "AnimeVerse-Web/4.0" }
-      });
-      if (resp.ok) {
-        const json = await resp.json();
-        livePopular = (json.data || []).map((item) => ({
-          id: `mal_${item.mal_id}`,
-          malId: item.mal_id,
-          title: item.title_english || item.title,
-          synopsis: item.synopsis || "Sin sinopsis disponible en MyAnimeList.",
-          coverUrl: item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url || "",
-          bannerUrl: item.images?.webp?.large_image_url || "",
-          genres: (item.genres || []).map((g) => g.name).slice(0, 4),
-          year: item.year || 2024,
-          status: item.airing ? "En emisión" : "Finalizado",
-          seasonsCount: 1,
-          episodesCount: item.episodes || 12,
-          rating: item.score || 7.9,
-          popularityRank: item.popularity || 999,
-          mediaCategory: item.type === "Movie" ? "Películas" : item.type === "OVA" ? "OVAs" : item.type === "Special" ? "Especiales" : "Series",
-          languages: ["Japonés", "Español Latino"],
-          officialLinks: (item.streaming || []).map((s) => ({ site: s.name, url: s.url, isStreaming: true })),
-          hasPlayableSource: false
-        }));
+    const cachedFeatured = catalogCache.get("featured_live");
+    if (cachedFeatured && Date.now() - cachedFeatured.ts < CATALOG_TTL_MS) {
+      livePopular = cachedFeatured.items;
+    } else {
+      const [anilistRes, jikanRes] = await Promise.allSettled([
+        fetchAniListFeatured(fetchImpl, 18),
+        (async () => {
+          const resp = await fetchWithTimeout(
+            fetchImpl,
+            "https://api.jikan.moe/v4/top/anime?filter=bypopularity&limit=16",
+            { headers: { "User-Agent": "AnimeVerse-Web/4.0" } },
+            4500
+          );
+          if (!resp.ok) throw new Error(`Jikan HTTP ${resp.status}`);
+          const json = await resp.json();
+          return (json.data || []).map(mapJikanItem);
+        })()
+      ]);
+
+      if (anilistRes.status === "fulfilled") {
+        livePopular.push(...anilistRes.value);
+      } else {
+        recordServerError("AniList featured", anilistRes.reason);
       }
-    } catch {
-      // Graceful fallback to open + curated catalogs
+      if (jikanRes.status === "fulfilled") {
+        livePopular.push(...jikanRes.value);
+      } else {
+        recordServerError("Jikan featured", jikanRes.reason);
+      }
+      if (livePopular.length > 0) {
+        catalogCache.set("featured_live", { ts: Date.now(), items: livePopular });
+      }
     }
 
     const merged = [...OPEN_CATALOG, ...CURATED_FRANCHISES];
-    const seen = new Set(merged.map((a) => a.id));
+    const seenIds = new Set(merged.map((a) => a.id));
+    const seenTitles = new Set(merged.map((a) => String(a.title || "").trim().toLowerCase()));
     for (const item of livePopular) {
-      if (!seen.has(item.id)) {
-        seen.add(item.id);
+      const normTitle = String(item.title || "").trim().toLowerCase();
+      if (!seenIds.has(item.id) && (!normTitle || !seenTitles.has(normTitle))) {
+        seenIds.add(item.id);
+        if (normTitle) seenTitles.add(normTitle);
         merged.push(item);
       }
     }
-    res.json({ items: merged, categories: CATALOG_CATEGORIES });
+
+    const total = merged.length;
+    const start = (page - 1) * limit;
+    const items = merged.slice(start, start + limit);
+    res.json({
+      items,
+      categories: CATALOG_CATEGORIES,
+      total,
+      page,
+      limit,
+      hasMore: start + items.length < total
+    });
   });
 
   app.get("/api/catalog/search", async (req, res) => {
-    const q = String(req.query.q || "").trim();
+    const q = String(req.query.q || "").trim().slice(0, 120);
     const genre = String(req.query.genre || "").trim();
     const category = String(req.query.category || "Todo").trim();
+    const page = Math.max(1, Number.parseInt(String(req.query.page || "1"), 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(String(req.query.limit || "60"), 10) || 60));
 
     const matchesFilters = (a) => {
       const mQ =
@@ -189,38 +277,46 @@ export function createApp({ fetchImpl = fetch, verifyHealth = true } = {}) {
     const localMatches = [...OPEN_CATALOG, ...CURATED_FRANCHISES].filter(matchesFilters);
 
     if (!q) {
-      return res.json({ items: localMatches });
+      const total = localMatches.length;
+      const start = (page - 1) * limit;
+      const items = localMatches.slice(start, start + limit);
+      return res.json({ items, total, page, limit, hasMore: start + items.length < total });
     }
 
+    const cacheKey = `search:${q.toLowerCase()}`;
     let remoteItems = [];
-    try {
-      const resp = await fetchImpl(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=18`, {
-        headers: { "User-Agent": "AnimeVerse-Web/4.0" }
-      });
-      if (resp.ok) {
-        const json = await resp.json();
-        remoteItems = (json.data || []).map((item) => ({
-          id: `mal_${item.mal_id}`,
-          malId: item.mal_id,
-          title: item.title_english || item.title,
-          synopsis: item.synopsis || "Sin sinopsis disponible.",
-          coverUrl: item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url || "",
-          bannerUrl: item.images?.webp?.large_image_url || "",
-          genres: (item.genres || []).map((g) => g.name).slice(0, 4),
-          year: item.year || 2024,
-          status: item.airing ? "En emisión" : "Finalizado",
-          seasonsCount: 1,
-          episodesCount: item.episodes || 12,
-          rating: item.score || 7.8,
-          popularityRank: item.popularity || 999,
-          mediaCategory: item.type === "Movie" ? "Películas" : item.type === "OVA" ? "OVAs" : item.type === "Special" ? "Especiales" : "Series",
-          languages: ["Japonés", "Español Latino"],
-          officialLinks: (item.streaming || []).map((s) => ({ site: s.name, url: s.url, isStreaming: true })),
-          hasPlayableSource: false
-        }));
+    const cached = catalogCache.get(cacheKey);
+    if (cached && Date.now() - cached.ts < CATALOG_TTL_MS) {
+      remoteItems = cached.items;
+    } else {
+      const [alRes, jikanRes, tvRes] = await Promise.allSettled([
+        searchAniList(q, fetchImpl, 16),
+        (async () => {
+          const resp = await fetchWithTimeout(
+            fetchImpl,
+            `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=18`,
+            { headers: { "User-Agent": "AnimeVerse-Web/4.0" } },
+            4500
+          );
+          if (!resp.ok) throw new Error(`Jikan search HTTP ${resp.status}`);
+          const json = await resp.json();
+          return (json.data || []).map(mapJikanItem);
+        })(),
+        searchTvMaze(q, fetchImpl, 8)
+      ]);
+
+      if (alRes.status === "fulfilled") remoteItems.push(...alRes.value);
+      else recordServerError("AniList search", alRes.reason);
+
+      if (jikanRes.status === "fulfilled") remoteItems.push(...jikanRes.value);
+      else recordServerError("Jikan search", jikanRes.reason);
+
+      if (tvRes.status === "fulfilled") remoteItems.push(...tvRes.value);
+      else recordServerError("TVMaze search", tvRes.reason);
+
+      if (remoteItems.length > 0) {
+        catalogCache.set(cacheKey, { ts: Date.now(), items: remoteItems });
       }
-    } catch {
-      // graceful offline fallback
     }
 
     const seen = new Set(localMatches.map((a) => a.id));
@@ -231,36 +327,52 @@ export function createApp({ fetchImpl = fetch, verifyHealth = true } = {}) {
         combined.push(r);
       }
     }
-    res.json({ items: combined });
+    const total = combined.length;
+    const start = (page - 1) * limit;
+    const items = combined.slice(start, start + limit);
+    res.json({ items, total, page, limit, hasMore: start + items.length < total });
   });
 
   app.get("/api/sources/resolve", async (req, res) => {
     const authHeader = String(req.headers.authorization || "");
     const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
-    const animeId = String(req.query.animeId || "").trim();
-    const seasonNumber = Number(req.query.season || 1);
-    const episodeNumber = Number(req.query.episode || 1);
-    const title = String(req.query.title || "").trim();
-    const requestedServer = String(req.query.server || "zeus").trim();
-
+    const animeId = String(req.query.animeId || "").trim().slice(0, 128);
+    const seasonRaw = req.query.season === undefined ? 1 : Number(req.query.season);
+    const episodeRaw = req.query.episode === undefined ? 1 : Number(req.query.episode);
+    const title = String(req.query.title || "").trim().slice(0, 200);
+    const requestedServer = String(req.query.server || "zeus").trim().toLowerCase();
     const forceRefresh = req.query.refresh === "1" || req.query.refresh === "true";
 
     if (!animeId) {
       return res.status(400).json({ error: "MISSING_ANIME_ID", message: "animeId es obligatorio" });
     }
+    if (!Number.isInteger(seasonRaw) || seasonRaw < 1 || seasonRaw > 100) {
+      return res.status(400).json({ error: "INVALID_SEASON", message: "season debe ser un entero entre 1 y 100" });
+    }
+    if (!Number.isInteger(episodeRaw) || episodeRaw < 1 || episodeRaw > 10000) {
+      return res.status(400).json({ error: "INVALID_EPISODE", message: "episode debe ser un entero entre 1 y 10000" });
+    }
 
-    const result = await resolveSmartSources({
-      animeId,
-      seasonNumber,
-      episodeNumber,
-      title,
-      requestedServer,
-      idToken,
-      fetchImpl,
-      verifyHealth,
-      forceRefresh
-    });
-    return res.status(result.status).json(result);
+    try {
+      const result = await resolveSmartSources({
+        animeId,
+        seasonNumber: seasonRaw,
+        episodeNumber: episodeRaw,
+        title,
+        requestedServer,
+        idToken,
+        fetchImpl,
+        verifyHealth,
+        forceRefresh
+      });
+      return res.status(result.status).json(result);
+    } catch (err) {
+      recordServerError("sources/resolve", err);
+      return res.status(500).json({
+        error: "SOURCE_RESOLVE_ERROR",
+        message: "Error verificando fuentes en el servidor."
+      });
+    }
   });
 
   app.get("/api/subtitles/sample/:episodeId.vtt", (req, res) => {
@@ -282,20 +394,28 @@ export function createApp({ fetchImpl = fetch, verifyHealth = true } = {}) {
     } catch {
       return res.status(400).json({ error: "INVALID_SUBTITLE_URL", message: "URL malformada." });
     }
-    const host = parsed.hostname.toLowerCase();
-    if (host === "localhost" || host === "127.0.0.1" || host.startsWith("169.254.") || host.startsWith("10.") || host.startsWith("192.168.")) {
+    if (isBlockedPrivateHost(parsed.hostname)) {
       return res.status(403).json({ error: "FORBIDDEN_HOST", message: "Host no permitido." });
     }
     try {
-      const resp = await fetchImpl(rawUrl, { headers: { "User-Agent": "AnimeVerse-Web/4.0 (Subtitles)" } });
+      const resp = await fetchWithTimeout(
+        fetchImpl,
+        rawUrl,
+        { headers: { "User-Agent": "AnimeVerse-Web/4.0 (Subtitles)" } },
+        6000
+      );
       if (!resp.ok) {
         return res.status(502).json({ error: "SUBTITLE_FETCH_FAILED", message: "No se pudo obtener el archivo de subtítulos." });
       }
       const rawText = await resp.text();
+      if (rawText.length > 1024 * 1024) {
+        return res.status(413).json({ error: "SUBTITLE_TOO_LARGE", message: "Archivo de subtítulos demasiado grande." });
+      }
       const vtt = convertSrtToVtt(rawText);
       res.setHeader("Content-Type", "text/vtt; charset=utf-8");
       return res.status(200).send(vtt);
-    } catch {
+    } catch (err) {
+      recordServerError("subtitles/fetch", err);
       return res.status(502).json({ error: "SUBTITLE_FETCH_FAILED", message: "Error al cargar subtítulos." });
     }
   });
@@ -343,7 +463,28 @@ export function createApp({ fetchImpl = fetch, verifyHealth = true } = {}) {
       const updated = await setMembershipInFirestore(user.uid, idToken, false, "Plan Gratuito", fetchImpl);
       return res.json({ ok: true, ...updated });
     } catch (err) {
-      return res.status(500).json({ error: "MEMBERSHIP_UPDATE_FAILED", message: err.message });
+      recordServerError("membership/cancel", err);
+      return res.status(500).json({ error: "MEMBERSHIP_UPDATE_FAILED", message: sanitizeErrorMessage(err.message) });
+    }
+  });
+
+  app.get("/api/admin/diagnostics", async (req, res) => {
+    const authHeader = String(req.headers.authorization || "");
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
+    const user = await verifyFirebaseIdToken(idToken, fetchImpl);
+    if (!user) {
+      return res.status(401).json({ error: "UNAUTHORIZED", message: "Inicia sesión para acceder al diagnóstico." });
+    }
+    const isAdmin = await verifyAdminUser(user, idToken, fetchImpl);
+    if (!isAdmin) {
+      return res.status(403).json({ error: "FORBIDDEN", message: "Solo administradores autorizados pueden consultar diagnósticos." });
+    }
+    try {
+      const report = await runBackendDiagnostics({ fetchImpl, idToken, recentErrors });
+      return res.json(report);
+    } catch (err) {
+      recordServerError("admin/diagnostics", err);
+      return res.status(500).json({ error: "DIAGNOSTICS_FAILED", message: sanitizeErrorMessage(err.message) });
     }
   });
 

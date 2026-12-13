@@ -7,12 +7,14 @@ import com.example.data.catalog.SeedCatalog
 import com.example.data.firebase.AnimeRepository
 import com.example.data.firebase.ProfileRepository
 import com.example.data.firebase.unwrapFirestoreError
+import com.example.data.model.AdminDiagnosticsReport
 import com.example.data.model.AnimeStatus
 import com.example.data.model.AnimeSummary
 import com.example.data.model.AppCustomization
 import com.example.data.model.CatalogCategoryFilter
 import com.example.data.model.CustomList
 import com.example.data.model.CustomVideoSource
+import com.example.data.model.DiagnosticTelemetry
 import com.example.data.model.EpisodeUi
 import com.example.data.model.FavoriteAnime
 import com.example.data.model.MediaCategory
@@ -27,6 +29,7 @@ import com.example.data.model.SourceVerification
 import com.example.data.model.UserAccount
 import com.example.data.model.UserProfile
 import com.example.data.model.WatchHistoryEntry
+import com.example.ui.player.PlaybackSessionState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -185,6 +188,9 @@ class AnimeVerseViewModel(
             emit(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
+
+    private val _adminDiagnostics = MutableStateFlow<UiState<AdminDiagnosticsReport>?>(null)
+    val adminDiagnostics: StateFlow<UiState<AdminDiagnosticsReport>?> = _adminDiagnostics.asStateFlow()
 
     val membership: StateFlow<MembershipSubscription?> = profileRepo.observeMembership(currentUserId)
         .catch { error ->
@@ -977,6 +983,45 @@ class AnimeVerseViewModel(
             animeRepo.seedOpenCatalogToFirestore()
                 .onSuccess { _snackbarMessage.value = "Catálogo inicial con fuentes abiertas publicado" }
                 .onFailure { _snackbarMessage.value = it.localizedMessage ?: "Error al poblar catálogo" }
+        }
+    }
+
+    fun runAdminDiagnostics(playbackState: PlaybackSessionState = PlaybackSessionState()) {
+        if (!isAdmin.value) {
+            _adminDiagnostics.value = UiState.Error("Acceso restringido al rol administrador.")
+            return
+        }
+        viewModelScope.launch {
+            _adminDiagnostics.value = UiState.Loading
+            try {
+                val playerSummary = if (playbackState.isActive) {
+                    val statusText = if (playbackState.isPlaying) "Reproduciendo" else playbackState.serverConnectionState.labelEs
+                    "Media3 ExoPlayer · $statusText · ${playbackState.selectedServer.displayName} (${playbackState.activeStreamFormatLabel}) · ${playbackState.animeTitle} T${playbackState.seasonNumber}·E${playbackState.episodeNumber}"
+                } else {
+                    "Media3 ExoPlayer listo · En espera (${playbackState.selectedServer.displayName} seleccionado)"
+                }
+                val capabilities = listOf("MP4", "WebM", "HLS (.m3u8)", "MPEG-DASH (.mpd)", "Multi-Audio", "Subtítulos SRT/VTT/TTML", "0.5x–2.0x")
+                val playerErrors = buildList {
+                    playbackState.playerError?.takeIf { it.isNotBlank() }?.let { add(it) }
+                    playbackState.diagnosticsLog
+                        .filter { it.contains("Error", ignoreCase = true) || it.contains("fall", ignoreCase = true) }
+                        .take(5)
+                        .forEach { add(it) }
+                }
+                val report = animeRepo.runAdminDiagnostics(
+                    playerSummary = playerSummary,
+                    playerCapabilities = capabilities,
+                    playerErrors = playerErrors
+                )
+                _adminDiagnostics.value = UiState.Success(report)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DiagnosticTelemetry.recordError("AdminDiag", e.message)
+                _adminDiagnostics.value = UiState.Error(
+                    DiagnosticTelemetry.sanitize(e.message).ifBlank { "No se pudo completar el diagnóstico." }
+                )
+            }
         }
     }
 

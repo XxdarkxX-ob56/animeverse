@@ -9,12 +9,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,11 +34,14 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Publish
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +54,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,17 +62,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.model.AdminDiagnosticsReport
 import com.example.data.model.AnimeStatus
 import com.example.data.model.AnimeSummary
+import com.example.data.model.DiagnosticHealthStatus
 import com.example.data.model.EpisodeUi
+import com.example.ui.player.PlaybackSessionState
 import com.example.ui.theme.CardBorderGlow
 import com.example.ui.theme.CyberCyan
+import com.example.ui.theme.ElevatedViolet
 import com.example.ui.theme.ErrorCrimson
 import com.example.ui.theme.HyperMagenta
+import com.example.ui.theme.LavenderMuted
 import com.example.ui.theme.MidnightSurface
+import com.example.ui.theme.NeonAmber
+import com.example.ui.theme.NeonGreen
 import com.example.ui.theme.NeonViolet
 import com.example.ui.theme.StarlightWhite
 import com.example.ui.theme.VoidBlack
@@ -75,11 +92,13 @@ import com.example.ui.viewmodel.UiState
 @Composable
 fun AdminScreen(
     viewModel: AnimeVerseViewModel,
+    playbackState: PlaybackSessionState = PlaybackSessionState(),
     onBack: () -> Unit
 ) {
     val isAdmin by viewModel.isAdmin.collectAsStateWithLifecycle()
     val catalogState by viewModel.firestoreCatalog.collectAsStateWithLifecycle()
     val adminUsers by viewModel.adminUsers.collectAsStateWithLifecycle()
+    val diagnosticsState by viewModel.adminDiagnostics.collectAsStateWithLifecycle()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var editingAnime by remember { mutableStateOf<AnimeSummary?>(null) }
@@ -122,8 +141,26 @@ fun AdminScreen(
         }
 
         TabRow(selectedTabIndex = selectedTab, containerColor = MidnightSurface, contentColor = CyberCyan) {
-            listOf("Animes", "Episodios", "Usuarios").forEachIndexed { idx, title ->
-                Tab(selected = selectedTab == idx, onClick = { selectedTab = idx }, text = { Text(title) })
+            listOf("Animes", "Episodios", "Usuarios", "Diagnóstico").forEachIndexed { idx, title ->
+                Tab(
+                    selected = selectedTab == idx,
+                    onClick = { selectedTab = idx },
+                    modifier = Modifier.testTag("admin_tab_$idx"),
+                    text = {
+                        Text(
+                            text = title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                )
+            }
+        }
+
+        LaunchedEffect(selectedTab, isAdmin) {
+            if (isAdmin && selectedTab == 3 && diagnosticsState == null) {
+                viewModel.runAdminDiagnostics(playbackState)
             }
         }
 
@@ -257,7 +294,7 @@ fun AdminScreen(
                 }
             }
 
-            else -> {
+            2 -> {
                 LazyColumn(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -300,6 +337,13 @@ fun AdminScreen(
                         }
                     }
                 }
+            }
+
+            else -> {
+                AdminDiagnosticsTab(
+                    diagnosticsState = diagnosticsState,
+                    onRefresh = { viewModel.runAdminDiagnostics(playbackState) }
+                )
             }
         }
     }
@@ -537,3 +581,226 @@ private fun AdminEpisodeDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
     )
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AdminDiagnosticsTab(
+    diagnosticsState: UiState<AdminDiagnosticsReport>?,
+    onRefresh: () -> Unit
+) {
+    val isLoading = diagnosticsState is UiState.Loading
+
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Surface(
+                color = MidnightSurface,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, CardBorderGlow),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.MonitorHeart, contentDescription = null, tint = CyberCyan)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Diagnóstico técnico en tiempo real", style = MaterialTheme.typography.titleMedium, color = StarlightWhite)
+                            val checkedLabel = when (diagnosticsState) {
+                                is UiState.Success -> "Última verificación: ${diagnosticsState.data.checkedAtFormatted}"
+                                is UiState.Loading -> "Verificando servidores, Firestore y APIs..."
+                                is UiState.Error -> "Error en la última verificación"
+                                null -> "Sin verificar todavía"
+                            }
+                            Text(checkedLabel, style = MaterialTheme.typography.bodySmall, color = LavenderMuted)
+                        }
+                    }
+                    Button(
+                        onClick = onRefresh,
+                        enabled = !isLoading,
+                        colors = ButtonDefaults.buttonColors(containerColor = NeonViolet),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("admin_run_diagnostics_button")
+                    ) {
+                        if (isLoading) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = StarlightWhite, strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Comprobando sistema...")
+                        } else {
+                            Icon(Icons.Default.Refresh, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Ejecutar diagnóstico ahora")
+                        }
+                    }
+                }
+            }
+        }
+
+        when (diagnosticsState) {
+            null, is UiState.Loading -> {
+                item {
+                    Box(modifier = Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                        Text("Ejecutando pruebas de salud en vivo...", color = LavenderMuted)
+                    }
+                }
+            }
+
+            is UiState.Error -> {
+                item {
+                    Surface(
+                        color = MidnightSurface,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, ErrorCrimson),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = diagnosticsState.message,
+                            color = ErrorCrimson,
+                            modifier = Modifier.padding(16.dp),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
+
+            is UiState.Success -> {
+                val report = diagnosticsState.data
+
+                item {
+                    Text("Servidores de Streaming", style = MaterialTheme.typography.titleSmall, color = CyberCyan)
+                }
+                items(report.servers, key = { "srv_${it.key}" }) { srv ->
+                    DiagnosticStatusCard(
+                        title = srv.name,
+                        status = srv.status,
+                        subtitle = "${srv.detail} · Host: ${srv.checkedHost}"
+                    )
+                }
+
+                item {
+                    Text("Base de datos y APIs externas", style = MaterialTheme.typography.titleSmall, color = CyberCyan)
+                }
+                item(key = "db_firestore") {
+                    DiagnosticStatusCard(
+                        title = report.database.name,
+                        status = report.database.status,
+                        subtitle = "${report.database.detail} (${report.database.latencyMs} ms)"
+                    )
+                }
+                items(report.apis, key = { "api_${it.name}" }) { api ->
+                    DiagnosticStatusCard(
+                        title = api.name,
+                        status = api.status,
+                        subtitle = "${api.detail} (${api.latencyMs} ms)"
+                    )
+                }
+
+                item {
+                    Text("Reproductor integrado", style = MaterialTheme.typography.titleSmall, color = CyberCyan)
+                    Spacer(Modifier.height(6.dp))
+                    Surface(
+                        color = MidnightSurface,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, CardBorderGlow),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(report.playerSummary, style = MaterialTheme.typography.bodyMedium, color = StarlightWhite)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                report.playerCapabilities.forEach { cap ->
+                                    Surface(
+                                        color = ElevatedViolet,
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = BorderStroke(1.dp, CardBorderGlow)
+                                    ) {
+                                        Text(
+                                            text = cap,
+                                            color = CyberCyan,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            if (report.playerErrors.isNotEmpty()) {
+                                report.playerErrors.forEach { err ->
+                                    Text("• $err", color = NeonAmber, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Text("Errores recientes (sanitizados)", style = MaterialTheme.typography.titleSmall, color = CyberCyan)
+                    Spacer(Modifier.height(6.dp))
+                    Surface(
+                        color = MidnightSurface,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, CardBorderGlow),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (report.recentErrors.isEmpty()) {
+                                Text("Sin errores recientes registrados.", style = MaterialTheme.typography.bodyMedium, color = NeonGreen)
+                            } else {
+                                report.recentErrors.forEach { err ->
+                                    Text("• $err", style = MaterialTheme.typography.bodySmall, color = StarlightWhite)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiagnosticStatusCard(
+    title: String,
+    status: DiagnosticHealthStatus,
+    subtitle: String
+) {
+    val badgeColor: Color = when (status) {
+        DiagnosticHealthStatus.OK -> NeonGreen
+        DiagnosticHealthStatus.DEGRADED -> NeonAmber
+        DiagnosticHealthStatus.ERROR -> ErrorCrimson
+    }
+    Surface(
+        color = MidnightSurface,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, CardBorderGlow),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = StarlightWhite, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = LavenderMuted)
+            }
+            Surface(
+                color = badgeColor.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(999.dp),
+                border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.65f))
+            ) {
+                Text(
+                    text = status.labelEs,
+                    color = badgeColor,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+        }
+    }
+}
+

@@ -68,7 +68,11 @@ class ProfileRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: FirebaseFirestoreException) {
-            if (e.code == FirebaseFirestoreException.Code.UNAVAILABLE) cached else throw e
+            val isOfflineOrTransient =
+                e.code == FirebaseFirestoreException.Code.UNAVAILABLE ||
+                    e.code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ||
+                    e.message?.contains("offline", ignoreCase = true) == true
+            if (isOfflineOrTransient) cached else throw e
         }
     }
 

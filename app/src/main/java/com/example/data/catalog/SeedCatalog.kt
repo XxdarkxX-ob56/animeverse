@@ -88,16 +88,16 @@ object SeedCatalog {
 
     private const val SINTEL_MP4 = "https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4"
     private const val SINTEL_HD_MP4 = "https://download.blender.org/durian/trailer/sintel_trailer-720p.mp4"
-    private const val SINTEL_W3C_MP4 = "https://media.w3.org/2010/05/sintel/trailer.mp4"
     private const val TEARS_MP4 = "https://archive.org/download/Tears-of-Steel/tears_of_steel_720p_512kb.mp4"
     private const val ELEPHANTS_MP4 = "https://archive.org/download/ElephantsDream/ed_hd_512kb.mp4"
-    private const val BUNNY_MP4 = "https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4"
-    private const val BUNNY_W3C_MP4 = "https://media.w3.org/2010/05/bunny/movie.mp4"
-    private const val BUNNY_TRAILER_MP4 = "https://media.w3.org/2010/05/bunny/trailer.mp4"
+    private const val BUNNY_MP4 = "https://archive.org/download/BigBuckBunny_328/BigBuckBunny_512kb.mp4"
     private const val EXO_BUNNY_MP4 = "https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4"
+    private const val BBB_HLS = "https://cdn.theoplayer.com/video/big_buck_bunny/big_buck_bunny.m3u8"
+    private const val BBB_DASH = "https://dash.akamaized.net/akamai/bbb_30fps/bbb_30fps.mpd"
 
-    private const val NAMAKURA_WEBM = "https://upload.wikimedia.org/wikipedia/commons/1/1d/Namakura_Gatana_with_music.webm"
-    private const val NAMAKURA_RESTORED_WEBM = "https://upload.wikimedia.org/wikipedia/commons/b/bf/Kouichi_Jun%27ichi_-_Namakura_Gatana_%281917%29_-_4-minute_restored_version.webm"
+    private const val NAMAKURA_MP4 = "https://archive.org/download/namakura-gatana-1917/Namakura%20Gatana%201917%20restoration.mp4"
+    private const val NAMAKURA_RESTORED_MP4 = "https://archive.org/download/kouichi-junichi-namakura-gatana-1917-4-minute-restored-version/Kouichi_Jun'ichi_-_Namakura_Gatana_(1917)_-_4-minute_restored_version.mp4"
+    private const val NAMAKURA_WEBM = "https://archive.org/download/kouichi-junichi-namakura-gatana-1917-4-minute-restored-version/Kouichi_Jun'ichi_-_Namakura_Gatana_(1917)_-_4-minute_restored_version.webm"
 
     private const val SINTEL_COVER = "https://durian.blender.org/wp-content/uploads/2010/09/sintel_poster.jpg"
     private const val SINTEL_BANNER = "https://durian.blender.org/wp-content/uploads/2010/06/05.8b_comp_000272.jpg"
@@ -296,7 +296,7 @@ object SeedCatalog {
                     "Español" to "animeverse://subtitles/open_sintel_s1_e1/es.vtt",
                     "English" to "animeverse://subtitles/open_sintel_s1_e1/en.vtt"
                 ),
-                fallbackVideoUrls = listOf(SINTEL_HD_MP4, SINTEL_W3C_MP4, MUX_HLS)
+                fallbackVideoUrls = listOf(SINTEL_HD_MP4, MUX_HLS)
             ),
             EpisodeUi(
                 id = "open_sintel_s1_e2",
@@ -322,7 +322,7 @@ object SeedCatalog {
                 durationSeconds = 52,
                 videoUrl = SINTEL_HD_MP4,
                 languages = listOf("Español Latino", "Japonés"),
-                fallbackVideoUrls = listOf(SINTEL_W3C_MP4, SINTEL_MP4)
+                fallbackVideoUrls = listOf(SINTEL_MP4, MUX_HLS)
             ),
             EpisodeUi(
                 id = "open_sintel_s2_e2",
@@ -333,9 +333,9 @@ object SeedCatalog {
                 synopsis = "Temporada 2 — Sintel enfrenta la prueba final del templo.",
                 thumbnailUrl = HORIZONS_COVER,
                 durationSeconds = 52,
-                videoUrl = SINTEL_W3C_MP4,
+                videoUrl = MUX_HLS,
                 languages = listOf("Español Latino", "Japonés"),
-                fallbackVideoUrls = listOf(SINTEL_HD_MP4, MUX_HLS)
+                fallbackVideoUrls = listOf(SINTEL_HD_MP4, SINTEL_MP4)
             )
         ),
         "open_namakura_gatana" to listOf(
@@ -348,9 +348,9 @@ object SeedCatalog {
                 synopsis = "Versión restaurada en dominio público del clásico anime japonés de 1917.",
                 thumbnailUrl = NAMAKURA_COVER,
                 durationSeconds = 240,
-                videoUrl = NAMAKURA_WEBM,
+                videoUrl = NAMAKURA_MP4,
                 languages = listOf("Japonés", "Español Latino"),
-                fallbackVideoUrls = listOf(NAMAKURA_RESTORED_WEBM)
+                fallbackVideoUrls = listOf(NAMAKURA_RESTORED_MP4, NAMAKURA_WEBM)
             ),
             EpisodeUi(
                 id = "open_namakura_s1_e2",
@@ -361,9 +361,9 @@ object SeedCatalog {
                 synopsis = "Copia restaurada original archivada por el Museo Nacional de Cine.",
                 thumbnailUrl = NAMAKURA_COVER,
                 durationSeconds = 240,
-                videoUrl = NAMAKURA_RESTORED_WEBM,
+                videoUrl = NAMAKURA_RESTORED_MP4,
                 languages = listOf("Japonés"),
-                fallbackVideoUrls = listOf(NAMAKURA_WEBM)
+                fallbackVideoUrls = listOf(NAMAKURA_WEBM, NAMAKURA_MP4)
             )
         ),
         "open_tears_of_steel" to listOf(
@@ -512,9 +512,9 @@ object SeedCatalog {
                 languages = listOf("Español Latino", "Inglés"),
                 audioUrls = mapOf(
                     "Español Latino" to BUNNY_MP4,
-                    "Inglés" to BUNNY_W3C_MP4
+                    "Inglés" to EXO_BUNNY_MP4
                 ),
-                fallbackVideoUrls = listOf(BUNNY_W3C_MP4, EXO_BUNNY_MP4)
+                fallbackVideoUrls = listOf(BBB_HLS, BBB_DASH, EXO_BUNNY_MP4, MUX_HLS)
             ),
             EpisodeUi(
                 id = "open_bbb_s1_e2",
@@ -525,9 +525,9 @@ object SeedCatalog {
                 synopsis = "Episodio especial de comedia.",
                 thumbnailUrl = BUNNY_COVER,
                 durationSeconds = 33,
-                videoUrl = BUNNY_TRAILER_MP4,
+                videoUrl = EXO_BUNNY_MP4,
                 languages = listOf("Español Latino", "Inglés"),
-                fallbackVideoUrls = listOf(EXO_BUNNY_MP4, BUNNY_W3C_MP4)
+                fallbackVideoUrls = listOf(BUNNY_MP4, BBB_HLS, BBB_DASH, TOS_HLS)
             )
         ),
         "open_escape_horizons" to listOf(
@@ -542,7 +542,7 @@ object SeedCatalog {
                 durationSeconds = 52,
                 videoUrl = SINTEL_HD_MP4,
                 languages = listOf("Español Latino", "Japonés"),
-                fallbackVideoUrls = listOf(SINTEL_W3C_MP4, MUX_HLS)
+                fallbackVideoUrls = listOf(MUX_HLS, SINTEL_MP4)
             ),
             EpisodeUi(
                 id = "open_eh_s1_e2",
@@ -555,7 +555,7 @@ object SeedCatalog {
                 durationSeconds = 60,
                 videoUrl = EXO_BUNNY_MP4,
                 languages = listOf("Español Latino", "Japonés"),
-                fallbackVideoUrls = listOf(BUNNY_W3C_MP4, BUNNY_TRAILER_MP4)
+                fallbackVideoUrls = listOf(BUNNY_MP4, TOS_HLS)
             ),
             EpisodeUi(
                 id = "open_eh_s1_e3",
@@ -566,9 +566,9 @@ object SeedCatalog {
                 synopsis = "Duelo bajo la lluvia eléctrica.",
                 thumbnailUrl = SINTEL_BANNER,
                 durationSeconds = 52,
-                videoUrl = SINTEL_W3C_MP4,
+                videoUrl = SINTEL_MP4,
                 languages = listOf("Español Latino", "Japonés"),
-                fallbackVideoUrls = listOf(SINTEL_HD_MP4, SINTEL_MP4)
+                fallbackVideoUrls = listOf(SINTEL_HD_MP4, MUX_HLS)
             ),
             EpisodeUi(
                 id = "open_eh_s1_e4",

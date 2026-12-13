@@ -410,6 +410,7 @@ fun AnimeVerseRoot(
                                 composable<AdminRoute> {
                                     AdminScreen(
                                         viewModel = viewModel,
+                                        playbackState = playbackState,
                                         onBack = { navController.popBackStack() }
                                     )
                                 }

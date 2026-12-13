@@ -135,7 +135,7 @@ service cloud.firestore {
              data.coverUrl is string && data.coverUrl.size() <= 1000 &&
              data.bannerUrl is string && data.bannerUrl.size() <= 1000 &&
              isValidStringList(data.genres, 15) &&
-             data.year is int && data.year >= 1950 && data.year <= 2100 &&
+             data.year is int && data.year >= 1900 && data.year <= 2100 &&
              data.status in ['Airing', 'Finished', 'Upcoming'] &&
              data.seasonsCount is int && data.seasonsCount >= 1 && data.seasonsCount <= 100 &&
              data.episodesCount is int && data.episodesCount >= 0 && data.episodesCount <= 10000 &&

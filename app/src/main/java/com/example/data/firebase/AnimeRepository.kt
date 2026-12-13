@@ -3,14 +3,19 @@ package com.example.data.firebase
 import android.content.Context
 import com.example.R
 import com.example.data.catalog.SeedCatalog
+import com.example.data.model.AdminDiagnosticsReport
 import com.example.data.model.AnimeCatalogItem
 import com.example.data.model.AnimeStatus
 import com.example.data.model.AnimeSummary
+import com.example.data.model.ApiDiagnosticItem
+import com.example.data.model.DiagnosticHealthStatus
+import com.example.data.model.DiagnosticTelemetry
 import com.example.data.model.EpisodeItem
 import com.example.data.model.EpisodeUi
 import com.example.data.model.MediaCategory
 import com.example.data.model.OfficialPlatformLink
 import com.example.data.model.ReleaseNotification
+import com.example.data.model.ServerDiagnosticItem
 import com.example.data.model.SmartServerSources
 import com.example.data.model.SortOption
 import com.example.data.remote.AniListApiService
@@ -32,6 +37,9 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -106,7 +114,11 @@ class AnimeRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: FirebaseFirestoreException) {
-            if (e.code == FirebaseFirestoreException.Code.UNAVAILABLE) cached else throw e
+            val isOfflineOrTransient =
+                e.code == FirebaseFirestoreException.Code.UNAVAILABLE ||
+                    e.code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ||
+                    e.message?.contains("offline", ignoreCase = true) == true
+            if (isOfflineOrTransient) cached else throw e
         }
     }
 
@@ -224,7 +236,8 @@ class AnimeRepository(
                 ).data?.Page?.media.orEmpty().map { it.toSummary() }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                DiagnosticTelemetry.recordError("AniList", e.message)
                 emptyList()
             }
         }
@@ -233,7 +246,8 @@ class AnimeRepository(
                 jikanApi.getTopAnime(filter = "bypopularity", limit = 20).data.map { it.toSummary() }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                DiagnosticTelemetry.recordError("Jikan", e.message)
                 emptyList()
             }
         }
@@ -252,7 +266,8 @@ class AnimeRepository(
                 ).data?.Page?.media.orEmpty().map { it.toSummary(isPremiere = true) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                DiagnosticTelemetry.recordError("AniList", e.message)
                 emptyList()
             }
         }
@@ -261,7 +276,8 @@ class AnimeRepository(
                 jikanApi.getSeasonNow(limit = 16).data.map { it.toSummary(isPremiere = true) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                DiagnosticTelemetry.recordError("Jikan", e.message)
                 emptyList()
             }
         }
@@ -870,8 +886,177 @@ class AnimeRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            DiagnosticTelemetry.recordError("FirestoreSeed", e.message)
             Result.failure(e)
         }
+    }
+
+    suspend fun runAdminDiagnostics(
+        playerSummary: String,
+        playerCapabilities: List<String>,
+        playerErrors: List<String>
+    ): AdminDiagnosticsReport = coroutineScope {
+        val checkedAt = System.currentTimeMillis()
+        val serverProbes = listOf(
+            Triple("zeus", "ZEUS ⚡ (Estándar)", "https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4"),
+            Triple("dark", "DARK 🌑 (Alternativo)", "https://download.blender.org/durian/trailer/sintel_trailer-720p.mp4"),
+            Triple("omega", "OMEGA 👑 (Membresía Plus)", "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8")
+        ).map { (key, name, url) ->
+            async {
+                val started = System.currentTimeMillis()
+                val outcome = smartResolver.probeUrlHealth(url, bypassCache = true)
+                val latency = (System.currentTimeMillis() - started).coerceAtLeast(1L)
+                val host = runCatching { java.net.URI(url).host.orEmpty() }.getOrDefault("")
+                val status = when {
+                    outcome.healthy -> DiagnosticHealthStatus.OK
+                    outcome.permanentDead -> DiagnosticHealthStatus.ERROR
+                    else -> DiagnosticHealthStatus.DEGRADED
+                }
+                val detail = when (status) {
+                    DiagnosticHealthStatus.OK -> "Stream verificado en línea (${latency} ms)"
+                    DiagnosticHealthStatus.DEGRADED -> "Latencia alta o timeout temporal (${latency} ms)"
+                    DiagnosticHealthStatus.ERROR -> "Fuente inaccesible (403/404/410)"
+                }
+                ServerDiagnosticItem(
+                    key = key,
+                    name = name,
+                    status = status,
+                    latencyMs = latency,
+                    detail = detail,
+                    checkedHost = host
+                )
+            }
+        }
+
+        val firestoreDeferred = async {
+            val started = System.currentTimeMillis()
+            try {
+                val snap = db.collection("animes").limit(1).get(Source.SERVER).await()
+                val latency = (System.currentTimeMillis() - started).coerceAtLeast(1L)
+                ApiDiagnosticItem(
+                    name = "Firestore DB",
+                    status = DiagnosticHealthStatus.OK,
+                    latencyMs = latency,
+                    detail = "Conexión en vivo verificada (${snap.size()} doc leído)"
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val latency = (System.currentTimeMillis() - started).coerceAtLeast(1L)
+                DiagnosticTelemetry.recordError("Firestore", e.message)
+                ApiDiagnosticItem(
+                    name = "Firestore DB",
+                    status = DiagnosticHealthStatus.ERROR,
+                    latencyMs = latency,
+                    detail = DiagnosticTelemetry.sanitize(e.message).ifBlank { "Error al consultar Firestore" }
+                )
+            }
+        }
+
+        val anilistDeferred = async {
+            val started = System.currentTimeMillis()
+            try {
+                val res = aniListApi.queryGraphQl(
+                    AniListGraphQlRequest(
+                        query = AniListApiService.QUERY_PAGE_MEDIA,
+                        variables = AniListVariables(page = 1, perPage = 1, sort = listOf("POPULARITY_DESC"))
+                    )
+                )
+                val latency = (System.currentTimeMillis() - started).coerceAtLeast(1L)
+                val count = res.data?.Page?.media?.size ?: 0
+                ApiDiagnosticItem(
+                    name = "AniList GraphQL",
+                    status = if (count > 0) DiagnosticHealthStatus.OK else DiagnosticHealthStatus.DEGRADED,
+                    latencyMs = latency,
+                    detail = "Catálogo oficial ($count muestra)"
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val latency = (System.currentTimeMillis() - started).coerceAtLeast(1L)
+                DiagnosticTelemetry.recordError("AniList", e.message)
+                ApiDiagnosticItem(
+                    name = "AniList GraphQL",
+                    status = DiagnosticHealthStatus.DEGRADED,
+                    latencyMs = latency,
+                    detail = DiagnosticTelemetry.sanitize(e.message).ifBlank { "Error de red" }
+                )
+            }
+        }
+
+        val jikanDeferred = async {
+            val started = System.currentTimeMillis()
+            try {
+                val res = jikanApi.getTopAnime(filter = "bypopularity", limit = 1)
+                val latency = (System.currentTimeMillis() - started).coerceAtLeast(1L)
+                ApiDiagnosticItem(
+                    name = "Jikan / MyAnimeList",
+                    status = if (res.data.isNotEmpty()) DiagnosticHealthStatus.OK else DiagnosticHealthStatus.DEGRADED,
+                    latencyMs = latency,
+                    detail = "Catálogo MAL (${res.data.size} muestra)"
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val latency = (System.currentTimeMillis() - started).coerceAtLeast(1L)
+                DiagnosticTelemetry.recordError("Jikan", e.message)
+                ApiDiagnosticItem(
+                    name = "Jikan / MyAnimeList",
+                    status = DiagnosticHealthStatus.DEGRADED,
+                    latencyMs = latency,
+                    detail = DiagnosticTelemetry.sanitize(e.message).ifBlank { "Timeout o límite de tasa" }
+                )
+            }
+        }
+
+        val tvMazeDeferred = async {
+            val started = System.currentTimeMillis()
+            try {
+                val res = tvMazeApi.searchShows("Simpsons")
+                val latency = (System.currentTimeMillis() - started).coerceAtLeast(1L)
+                ApiDiagnosticItem(
+                    name = "TVMaze",
+                    status = DiagnosticHealthStatus.OK,
+                    latencyMs = latency,
+                    detail = "Series y episodios (${res.size} coincidencias)"
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val latency = (System.currentTimeMillis() - started).coerceAtLeast(1L)
+                DiagnosticTelemetry.recordError("TVMaze", e.message)
+                ApiDiagnosticItem(
+                    name = "TVMaze",
+                    status = DiagnosticHealthStatus.DEGRADED,
+                    latencyMs = latency,
+                    detail = DiagnosticTelemetry.sanitize(e.message).ifBlank { "Error de red" }
+                )
+            }
+        }
+
+        val archiveDeferred = async { smartResolver.probeArchiveOrgHealth() }
+
+        val formattedTime = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(checkedAt))
+        val sanitizedPlayerErrors = playerErrors.mapNotNull { err ->
+            DiagnosticTelemetry.sanitize(err).takeIf { it.isNotBlank() }
+        }
+
+        AdminDiagnosticsReport(
+            servers = serverProbes.map { it.await() },
+            database = firestoreDeferred.await(),
+            apis = listOf(
+                anilistDeferred.await(),
+                jikanDeferred.await(),
+                tvMazeDeferred.await(),
+                archiveDeferred.await()
+            ),
+            playerSummary = playerSummary,
+            playerCapabilities = playerCapabilities,
+            playerErrors = sanitizedPlayerErrors,
+            recentErrors = DiagnosticTelemetry.recentErrors(),
+            checkedAtFormatted = formattedTime,
+            checkedAtMs = checkedAt
+        )
     }
 
     // --- DTO Mappers & Helpers ---

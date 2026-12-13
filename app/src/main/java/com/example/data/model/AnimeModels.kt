@@ -338,3 +338,73 @@ data class SmartServerSources(
     val hasAnyPlayableSource: Boolean
         get() = zeusUrls.isNotEmpty() || darkUrls.isNotEmpty() || omegaUrls.isNotEmpty()
 }
+
+enum class DiagnosticHealthStatus(val key: String, val labelEs: String) {
+    OK("ok", "Disponible"),
+    DEGRADED("degraded", "Degradado"),
+    ERROR("error", "Error")
+}
+
+data class ServerDiagnosticItem(
+    val key: String,
+    val name: String,
+    val status: DiagnosticHealthStatus,
+    val latencyMs: Long,
+    val detail: String,
+    val checkedHost: String
+)
+
+data class ApiDiagnosticItem(
+    val name: String,
+    val status: DiagnosticHealthStatus,
+    val latencyMs: Long,
+    val detail: String
+)
+
+data class AdminDiagnosticsReport(
+    val servers: List<ServerDiagnosticItem>,
+    val database: ApiDiagnosticItem,
+    val apis: List<ApiDiagnosticItem>,
+    val playerSummary: String,
+    val playerCapabilities: List<String>,
+    val playerErrors: List<String>,
+    val recentErrors: List<String>,
+    val checkedAtFormatted: String,
+    val checkedAtMs: Long
+)
+
+object DiagnosticTelemetry {
+    private const val MAX_ERRORS = 25
+    private val errorsLock = Any()
+    private val buffer = ArrayDeque<String>(MAX_ERRORS)
+
+    private val bearerRegex = Regex("Bearer\\s+[A-Za-z0-9._\\-]+", RegexOption.IGNORE_CASE)
+    private val secretParamRegex = Regex("([?&](?:key|token|secret|password|apikey|api_key)=)[^&\\s]+", RegexOption.IGNORE_CASE)
+    private val googleKeyRegex = Regex("AIza[0-9A-Za-z_\\-]{20,}")
+
+    fun sanitize(raw: String?): String {
+        if (raw.isNullOrBlank()) return ""
+        return raw
+            .replace(bearerRegex, "Bearer [REDACTED]")
+            .replace(secretParamRegex, "$1[REDACTED]")
+            .replace(googleKeyRegex, "[REDACTED_API_KEY]")
+            .take(240)
+    }
+
+    fun recordError(source: String, rawMessage: String?) {
+        val cleanMsg = sanitize(rawMessage).ifBlank { "Error de conexión" }
+        val entry = "[${source.trim()}] $cleanMsg"
+        synchronized(errorsLock) {
+            if (buffer.firstOrNull() == entry) return
+            buffer.addFirst(entry)
+            while (buffer.size > MAX_ERRORS) {
+                buffer.removeLast()
+            }
+        }
+    }
+
+    fun recentErrors(): List<String> = synchronized(errorsLock) { buffer.toList() }
+
+    fun clearForTest() = synchronized(errorsLock) { buffer.clear() }
+}
+

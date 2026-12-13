@@ -1,7 +1,10 @@
 package com.example.data.remote
 
 import com.example.data.model.AnimeSummary
+import com.example.data.model.ApiDiagnosticItem
 import com.example.data.model.AutoSourceDoc
+import com.example.data.model.DiagnosticHealthStatus
+import com.example.data.model.DiagnosticTelemetry
 import com.example.data.model.EpisodeUi
 import com.example.data.model.ManagedSourceRecord
 import com.example.data.model.MediaStreamFormat
@@ -149,6 +152,7 @@ class SmartSourceResolver(
         failedUrl: String,
         includeOmega: Boolean
     ): SmartServerSources {
+        DiagnosticTelemetry.recordError("Reproductor", "Fallo de fuente en ${episode.animeId} T${episode.seasonNumber}E${episode.episodeNumber}")
         healthCache[failedUrl] = CachedHealth(healthy = false, permanentDead = false, checkedAtMs = System.currentTimeMillis())
         val safeAnimeId = sanitizeId(episode.animeId)
         markAutoSourceUnhealthyInFirestore(safeAnimeId, episode.seasonNumber, episode.episodeNumber, failedUrl)
@@ -159,6 +163,32 @@ class SmartSourceResolver(
 
     suspend fun checkUrlHealthy(url: String, bypassCache: Boolean = false): Boolean =
         probeUrlHealth(url, bypassCache).healthy
+
+    suspend fun probeArchiveOrgHealth(): ApiDiagnosticItem {
+        val started = System.currentTimeMillis()
+        return try {
+            val res = archiveApi.searchPublicDomainVideos(query = "title:(Sintel)", rows = 1)
+            val latency = (System.currentTimeMillis() - started).coerceAtLeast(1L)
+            val count = res.response?.docs?.size ?: 0
+            ApiDiagnosticItem(
+                name = "Archive.org",
+                status = DiagnosticHealthStatus.OK,
+                latencyMs = latency,
+                detail = "Dominio público / CC ($count resultado)"
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val latency = (System.currentTimeMillis() - started).coerceAtLeast(1L)
+            DiagnosticTelemetry.recordError("Archive.org", e.message)
+            ApiDiagnosticItem(
+                name = "Archive.org",
+                status = DiagnosticHealthStatus.DEGRADED,
+                latencyMs = latency,
+                detail = DiagnosticTelemetry.sanitize(e.message).ifBlank { "Timeout o error de red" }
+            )
+        }
+    }
 
     suspend fun probeUrlHealth(url: String, bypassCache: Boolean = false): ProbeOutcome {
         val now = System.currentTimeMillis()
@@ -196,13 +226,14 @@ class SmartSourceResolver(
                 httpClient.newCall(rangeReq).execute().use { resp ->
                     when {
                         resp.isSuccessful || resp.code == 206 -> ProbeOutcome(healthy = true, permanentDead = false)
-                        resp.code == 404 || resp.code == 410 -> ProbeOutcome(healthy = false, permanentDead = true)
+                        resp.code == 404 || resp.code == 410 || resp.code == 403 -> ProbeOutcome(healthy = false, permanentDead = true)
                         else -> ProbeOutcome(healthy = false, permanentDead = false)
                     }
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                DiagnosticTelemetry.recordError("ProbeStream", e.message)
                 ProbeOutcome(healthy = false, permanentDead = false)
             }
         }

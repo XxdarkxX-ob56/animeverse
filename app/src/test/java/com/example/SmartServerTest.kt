@@ -289,4 +289,20 @@ class SmartServerTest {
         assertFalse(resolved.zeusUrls.contains(deadUrl))
         assertTrue(resolved.zeusUrls.contains(timedOutValidUrl))
     }
+
+    @Test
+    fun diagnosticTelemetryRedactsTokensAndApiKeys() {
+        com.example.data.model.DiagnosticTelemetry.clearForTest()
+        com.example.data.model.DiagnosticTelemetry.recordError(
+            "TestApi",
+            "Failed with Authorization Bearer eyJhbGciOiJSUzI1NiJ9.abc.xyz and ?key=AIzaSyDummySecretKey1234567890123&token=mySecretToken99"
+        )
+        val entries = com.example.data.model.DiagnosticTelemetry.recentErrors()
+        assertEquals(1, entries.size)
+        val logged = entries.first()
+        assertFalse(logged.contains("eyJhbGciOiJSUzI1NiJ9"))
+        assertFalse(logged.contains("AIzaSyDummySecretKey"))
+        assertFalse(logged.contains("mySecretToken99"))
+        assertTrue(logged.contains("[REDACTED]"))
+    }
 }

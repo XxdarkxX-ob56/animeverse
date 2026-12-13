@@ -1112,3 +1112,58 @@ a {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+
+.diag-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.diag-card {
+  background: var(--bg-void);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.diag-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.diag-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.diag-badge.ok {
+  background: rgba(16, 185, 129, 0.2);
+  color: var(--green);
+}
+
+.diag-badge.degraded {
+  background: rgba(255, 184, 0, 0.2);
+  color: var(--amber);
+}
+
+.diag-badge.err {
+  background: rgba(239, 68, 68, 0.2);
+  color: var(--crimson);
+}
+
+.diag-error-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  max-height: 180px;
+  overflow-y: auto;
+}
+
